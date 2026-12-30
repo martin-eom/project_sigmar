@@ -182,6 +182,15 @@ void Unit::UpdatePos() {
 			}
 		}
 	}
+	// only stragglers are left: use their position instead of the map origin
+	if(nSoldiers == 0) {
+		for(auto soldier : liveSoldiers) {
+			if(soldier->placed) {
+				pos += soldier->pos;
+				nSoldiers++;
+			}
+		}
+	}
 	if(nSoldiers > 0)
 		pos /= nSoldiers;
 	this->pos = pos;
@@ -203,7 +212,8 @@ void Unit::UpdateVel() {
 			}
 		}
 	}
-	vel /= nSoldiers;
+	if(nSoldiers > 0)
+		vel /= nSoldiers;
 	this->vel = vel;
 }
 
