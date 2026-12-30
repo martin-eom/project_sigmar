@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <iostream>
 #include <SDL.h>
-#include <Dense>
+#include <Eigen/Dense>
 #include <cmath>
 #include <string.h>
 
@@ -40,8 +40,8 @@ private:
 	void SetPlayer();
 	void SetUnit();
 public:
-	std::vector<Order*> orders;
-	std::vector<std::vector<Order*>> orderList;
+	std::vector<OrderPtr> orders;
+	std::vector<std::vector<OrderPtr>> orderList;
 	Eigen::Vector2d p0, p1;
 	Eigen::Matrix2d rot;
 	bool passingThrough;
@@ -98,28 +98,30 @@ private:
 			_input = "";
 			break;
 		case REMEMBER_ORDERS: {
-			debug("Remembered Orders!");
 			RememberOrders* rem = dynamic_cast<RememberOrders*>(ev);
 			orders = rem->orders; }
 			break;
-		case SDL_EVENT:
+		case SDL_EVENT: {
 			SDL_Event e = dynamic_cast<SDLEvent*>(ev)->event;
 			handleSDLEvent(e, gem, model, view, map);
-			break;
+			break; }
 		case GAME_PAUSED_EVENT:
-			if(!selectedPlayer) SetPlayer();
-			else {
+			selectedPlayer = model->currentPlayer;
+			//if(!selectedPlayer) SetPlayer();
+			/*else {
 				selectedPlayer = model->players.at(
 					(std::find(model->players.begin(), model->players.end(), selectedPlayer)
 					- model->players.begin() + 1)
 					% model->players.size()
 				);
-			}
+			}*/
 			newOrderList(selectedPlayer);
-			SetUnit();
+			if(selectedPlayer->type == PLAYER_SIMPLEAI)
+				selectedUnit = NULL;
+			else
+				SetUnit();
 			break;
-		case TICK_EVENT:
-			debug("TickEvent: ctrl - begin");
+		case TICK_EVENT: {
 			double oldZoom = zoom;
 			zoom = zoom * std::pow(maxZoom, em->dt/1*(zoomSpeedIn - zoomSpeedOut));
 			if(zoom < minZoom) zoom = minZoom;
@@ -138,14 +140,14 @@ private:
 			if(y > ymax) y = ymax;
 			newCenter << x, y;
 			center = newCenter;
-			debug("TickEvent: ctrl - end");
-			break;
+			break; }
 		}
 	}
 };
 
 void KeyboardAndMouseController::SetPlayer() {
 	selectedPlayer = NULL;
+	selectedPlayer = model->currentPlayer;
 	if(model->players.size() > 0) {
 		selectedPlayer = model->players.at(0);
 	}
@@ -166,9 +168,8 @@ void KeyboardAndMouseController::SetUnit() {
 void KeyboardAndMouseController::newOrderList(Player* player) {
 	orderList.clear();
 	for(auto unit: player->units) {
-		orderList.push_back(std::vector<Order*>());
+		orderList.push_back(std::vector<OrderPtr>());
 	}
-	//add sublists for every unit of player
 }
 
 void KeyboardAndMouseController::handleSDLEvent(SDL_Event e, GameEventManager* gem, Model* model, GeneralView* view, Map* map) {
@@ -196,7 +197,7 @@ void KeyboardAndMouseController::handleMouseKeyUpEvent(SDL_Event e, GameEventMan
 	y = mousePos.coeff(1);
 	switch(_state) {
 	case CTRL_GIVING_ORDERS: {
-		Order* o = NULL;
+		OrderPtr o;
 		if(e.button.button == SDL_BUTTON_RIGHT) {
 			if(firstPointSet) {
 				p1 << x, y;
@@ -207,12 +208,12 @@ void KeyboardAndMouseController::handleMouseKeyUpEvent(SDL_Event e, GameEventMan
 					double cos = dx / dp;
 					double sin = dy / dp;
 					rot << cos, -sin, sin, cos;
-					MoveOrder* mo = new MoveOrder(p0, rot, MOVE_FORMUP);
-					o = new MoveOrder(p0, rot, MOVE_FORMUP);
-					if(passingThrough) {mo->moveType = MOVE_PASSINGTHROUGH; dynamic_cast<MoveOrder*>(o)->moveType = MOVE_PASSINGTHROUGH;}
+					auto mo = std::make_shared<MoveOrder>(p0, rot, MOVE_FORMUP);
+					if(passingThrough) mo->moveType = MOVE_PASSINGTHROUGH;
+					o = mo;
 				}
 				else {
-					std::cout << "First and second point are identical, can't get angel.\n";
+					std::cout << "First and second point are identical, can't get angle.\n";
 				}
 			}
 			else {
@@ -252,10 +253,10 @@ void KeyboardAndMouseController::handleMouseKeyUpEvent(SDL_Event e, GameEventMan
 						pos = selectedUnit->pos;
 						rot = selectedUnit->rot;
 					}
-					o = new TargetOrder(pos, rot, target);
+					o = std::make_shared<TargetOrder>(pos, rot, target);
 				}*/
 				else {
-					o = new AttackOrder(target, target->pos);
+					o = std::make_shared<AttackOrder>(target, target->pos);
 				}
 			}
 		}
@@ -323,8 +324,7 @@ void KeyboardAndMouseController::handleKeyDownEvent(SDL_Event e, GameEventManage
 }
 
 void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager* gem, Model* model, GeneralView* view, Map* map) {
-	Event* nev = new Event();
-	//Event nev = Event();
+	Event* nev = NULL;
 	switch(e.key.keysym.sym) {
 	case SDLK_RETURN:
 		debug(std::to_string(_state));
@@ -335,18 +335,18 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 			if(selectedUnit) {
 				if(orders.size() > 0) {
 					for(int i = 0; i < orders.size(); i++) {
-						Order* o = orders.at(i);
+						OrderPtr o = orders.at(i);
 						if(selectedUnit->primaryRanged && o->type == ORDER_ATTACK) {
 							Eigen::Vector2d newPos; Eigen::Matrix2d newRot;
 							if(i == 0) {
 								newPos = selectedUnit->orders.at(selectedUnit->currentOrder)->pos;
 								newRot = selectedUnit->orders.at(selectedUnit->currentOrder)->rot;
-								orders.at(i) = new TargetOrder(newPos, newRot, dynamic_cast<AttackOrder*>(o)->target);
+								orders.at(i) = std::make_shared<TargetOrder>(newPos, newRot, dynamic_cast<AttackOrder*>(o.get())->target);
 							}
 							else {
 								newPos = orders.at(i-1)->pos;
 								newRot = orders.at(i-1)->rot;
-								orders.at(i) = new TargetOrder(newPos, newRot, dynamic_cast<AttackOrder*>(o)->target);
+								orders.at(i) = std::make_shared<TargetOrder>(newPos, newRot, dynamic_cast<AttackOrder*>(o.get())->target);
 							}
 						}
 					}
@@ -359,6 +359,7 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 							nev = new GiveOrdersRequest(selectedUnit, orders);
 						}
 						}break;
+					case MODEL_GAME_READY_TO_START:
 					case MODEL_GAME_PAUSED:
 						orderList.at(selectedPlayer->getUnitID(selectedUnit)) = orders;
 					}
@@ -411,7 +412,8 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 	case SDLK_LEFT:
 		switch(_state) {
 		case CTRL_SELECTING_UNIT:
-			if(!selectedPlayer) SetPlayer();
+			selectedPlayer = model->currentPlayer;
+			//if(!selectedPlayer) SetPlayer();
 			if(selectedPlayer) {
 				auto it = std::find(selectedPlayer->units.begin(), selectedPlayer->units.end(), selectedUnit);
 				if(it == selectedPlayer->units.begin()) selectedUnit = *(--selectedPlayer->units.end());
@@ -423,8 +425,11 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 	case SDLK_RIGHT:
 		switch(_state) {
 		case CTRL_SELECTING_UNIT:
-			if(!selectedPlayer) SetPlayer();
+			selectedPlayer = model->currentPlayer;
+			std::cout << "Selecting Unit...\n";
+			//if(!selectedPlayer) SetPlayer();
 			if(selectedPlayer) {
+				std::cout << "should be working.\n";
 				auto it = std::find(selectedPlayer->units.begin(), selectedPlayer->units.end(), selectedUnit);
 				if(it == (--selectedPlayer->units.end())) selectedUnit = *(selectedPlayer->units.begin());
 				else selectedUnit = *std::next(it);
@@ -444,6 +449,7 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 					newOrderList(selectedPlayer);
 					SetUnit();
 				}
+				model->currentPlayer = selectedPlayer;
 			}
 			break;
 		case CTRL_ADDING_UNIT:
@@ -462,6 +468,7 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 					newOrderList(selectedPlayer);
 					SetUnit();
 				}
+				model->currentPlayer = selectedPlayer;
 			}
 			break;
 		case CTRL_ADDING_UNIT:
@@ -543,7 +550,7 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 		else {
 			switch(_state) {
 			case CTRL_IDLE: {
-				if(model->state == MODEL_GAME_PAUSED) {
+				if(model->state == MODEL_GAME_PAUSED || model->state == MODEL_GAME_READY_TO_START) {
 					bool allowedDeployment = true;
 					/* check if deployment follows all rules
 					* every unit that is not yet placed must
@@ -596,9 +603,9 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 			break;
 		}
 	}
-	if(nev->type != GENERIC_EVENT) {
+	if(nev) {
 		em->Post(nev);
-		delete(nev);
+		delete nev;
 	}
 }
 
@@ -741,7 +748,6 @@ private:
 			handleSDLEvent(e, view); }
 			break;
 		case TICK_EVENT: {
-			debug("ctrl : TickEvent");
 			double oldZoom = zoom;
 			zoom = zoom * std::pow(maxZoom, em->dt/1*(zoomSpeedIn - zoomSpeedOut));
 			if(zoom < minZoom) zoom = minZoom;
@@ -760,8 +766,8 @@ private:
 			if(y > ymax) y = ymax;
 			newCenter << x, y;
 			center = newCenter;
-			debug("ctrl : end TickEvent"); }
 			break;
+		}
 		}
 	}
 };

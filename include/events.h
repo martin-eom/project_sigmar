@@ -4,9 +4,10 @@
 
 #include <list>
 #include <string>
-#include <Dense>
+#include <Eigen/Dense>
 #include <SDL.h>
 #include <vector>
+#include <memory>
 
 enum EVENT_IDS {
 	GENERIC_EVENT,
@@ -32,6 +33,7 @@ enum EVENT_IDS {
 	CTRL_STATE_EVENT,
 	INPUT_RECEIVED_EVENT,
 	CHANGE_TEXTBOX_EVENT,
+	//GAME_START_EVENT,
 	GAME_PAUSED_EVENT,
 	CONTINUE_GAME_EVENT,
 	PROJECTILE_SPAWN_EVENT
@@ -48,6 +50,7 @@ class Event {
 			name = "GenericEvent";
 			type = GENERIC_EVENT;
 		}
+		virtual ~Event() = default;
 };
 
 class SDLEvent : public Event {
@@ -99,16 +102,23 @@ class ClickEvent : public Event {
 class Unit;
 class Order;
 
+/* Has to be declared here rather than orders.h because this is
+*  (base.h includes events.h, and orders.h includes base.h).
+*/
+using OrderPtr = std::shared_ptr<Order>;
+
 class GiveOrdersRequest : public Event {
 	public:
 		Unit* unit;
-		std::vector<Order*> orders;
+		std::vector<OrderPtr> orders;
+		bool _auto = false; // true if request comes from pathfinding while the game is running instead of from input while game is paused
 
-		GiveOrdersRequest(Unit* unit, std::vector<Order*> orders) : Event(){
+		GiveOrdersRequest(Unit* unit, std::vector<OrderPtr> orders, bool _auto = false) : Event(){
 			name = "GiveOrdersRequest";
 			type = GIVE_ORDERS_REQUEST;
 			this->unit = unit;
 			this->orders = orders;
+			this->_auto = _auto;
 		}
 };
 
@@ -117,9 +127,9 @@ class Player;
 class GiveAllOrdersRequest : public Event {
 public:
 	Player* player;
-	std::vector<std::vector<Order*>> orderList;
+	std::vector<std::vector<OrderPtr>> orderList;
 
-	GiveAllOrdersRequest(Player* player, std::vector<std::vector<Order*>> orderList) : Event() {
+	GiveAllOrdersRequest(Player* player, std::vector<std::vector<OrderPtr>> orderList) : Event() {
 		name = "GiveAllOrdersRequest";
 		type = GIVE_ALL_ORDERS_REQUEST;
 		this->player = player;
@@ -129,9 +139,9 @@ public:
 
 class RememberOrders : public Event {
 	public:
-		std::vector<Order*> orders;
+		std::vector<OrderPtr> orders;
 
-		RememberOrders(std::vector<Order*> orders) : Event() {
+		RememberOrders(std::vector<OrderPtr> orders) : Event() {
 			name = "RememberOrders";
 			type = REMEMBER_ORDERS;
 			this->orders = orders;
@@ -141,9 +151,9 @@ class RememberOrders : public Event {
 class AppendOrdersRequest : public Event {
 	public:
 		Unit* unit;
-		std::vector<Order*> orders;
+		std::vector<OrderPtr> orders;
 
-		AppendOrdersRequest(Unit* unit, std::vector<Order*> orders) : Event(){
+		AppendOrdersRequest(Unit* unit, std::vector<OrderPtr> orders) : Event(){
 			name = "AppendOrdersRequest";
 			type = APPEND_ORDERS_REQUEST;
 			this->unit = unit;
@@ -182,7 +192,7 @@ class UnitPlaceRequest : public Event {
 };
 
 class Soldier;
-class Unit;
+//class Unit;
 
 class KillEvent : public Event {
 	public:
@@ -291,6 +301,14 @@ public:
 	}
 };
 
+/*class GameStartEvent : public Event {
+public:
+	GameStartEvent() : Event() {
+		name = "GameStartEvent";
+		type = GAME_PAUSED_EVENT;
+	}
+};*/
+
 class GamePausedEvent : public Event {
 public:
 	GamePausedEvent() : Event() {
@@ -319,5 +337,6 @@ public:
 		this->p = p;
 	}
 };
+
 
 #endif

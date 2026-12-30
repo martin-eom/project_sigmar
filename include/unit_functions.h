@@ -11,7 +11,7 @@
 
 bool Unit::CurrentOrderCompleted() {
 	if(placed) {
-		Order* currentOrder = orders.at(this->currentOrder);
+		Order* currentOrder = orders.at(this->currentOrder).get();
 		switch(currentOrder->type) {
 		case ORDER_ATTACK:
 			return (dynamic_cast<AttackOrder*>(currentOrder)->target->nLiveSoldiers) <= 0; break;
@@ -46,8 +46,8 @@ void Unit::AdvanceOrder(Map* map) {
 }
 
 void Unit::NextOrder(Map* map) {
-	Order* o = orders.at(currentOrder);
-	Order* no = orders.at(currentOrder + 1);
+	Order* o = orders.at(currentOrder).get();
+	Order* no = orders.at(currentOrder + 1).get();
 	//bool needsPathFinding = false;
 	if(!(o->_transition) && !(no->_transition))
 		NextOrderPathfinding(o, no, map);
@@ -55,7 +55,7 @@ void Unit::NextOrder(Map* map) {
 	currentOrder++;
 	nSoldiersArrived = 0;
 
-	//Order* no = orders.at(currentOrder);
+	//Order* no = orders.at(currentOrder).get();
 	if(o->type == ORDER_ATTACK) {
 		//std::erase(dynamic_cast<AttackOrder*>(o)->target->targetedBy, this);
 		if(!no->target || (no->type == ORDER_ATTACK && no->target != o->target))
@@ -63,9 +63,32 @@ void Unit::NextOrder(Map* map) {
 	}
 }
 
+Unit::~Unit() {
+	for(auto row : soldiers) {
+		for(auto soldier : row) {
+			delete soldier;
+		}
+	}
+	soldiers.clear();
+	liveSoldiers.clear();
+
+	// Orders use shared_ptr
+	orders.clear();
+}
+
+Player::~Player() {
+	for(auto unit : units) {
+		delete unit;
+	}
+	units.clear();
+}
+
 void Unit::RenewOrders(EventManager* em) {
-	std::vector<Order*> newOrders(orders.begin() + currentOrder, orders.end());
-	em->Post(new GiveOrdersRequest(this, newOrders));
+	std::vector<OrderPtr> newOrders(orders.begin() + currentOrder, orders.end());
+	std::cout << "GiveOrdersRequest with " << newOrders.size() << " orders.\n";
+	GiveOrdersRequest gor(this, newOrders, true);
+	//em->Post(new GiveOrdersRequest(this, newOrders));
+	em->Post(&gor);
 }
 
 void Unit::DeleteObsoleteOrder() {
@@ -89,7 +112,7 @@ void Unit::DeleteObsoleteOrder() {
 void Unit::StripTransitionOrders() {
 	orders.erase(std::remove_if(orders.begin() + currentOrder, 
 		orders.end(),
-		[](const Order* o) {
+		[](const OrderPtr& o) {
 			return o->_transition;
 		}), orders.end()
 	);
@@ -102,7 +125,7 @@ void Unit::MoveTarget() {
 		for(int j = 0; j < ncols; j++) {
 			Soldier* soldier = soldiers->at(i).at(j);
 			if(soldier->placed && soldier->alive) {	//change to something like soldier->alive
-				Order* o = orders.at(soldier->currentOrder);
+				Order* o = orders.at(soldier->currentOrder).get();
 				if(o->type == ORDER_MOVE ||true) {
 					//MoveOrder* mo = dynamic_cast<MoveOrder*>(o);
 					//soldier->posTarget = mo->pos + mo->rot * posInUnit->at(i).at(j);
@@ -113,7 +136,7 @@ void Unit::MoveTarget() {
 			}
 		}
 	}
-	Order* o = orders.at(currentOrder);
+	Order* o = orders.at(currentOrder).get();
 	if(o->type == ORDER_MOVE || true) {
 		//MoveOrder* mo = dynamic_cast<MoveOrder*>(o);
 		posTarget = o->pos;
@@ -123,7 +146,7 @@ void Unit::MoveTarget() {
 }
 
 void Unit::NextOrderPathfinding(Order* oldOrder, Order* newOrder, Map* map) {
-	std::vector<Order*> newOrders;
+	std::vector<OrderPtr> newOrders;
 	double rad = ncols*(yspacing - 1);
 	MapWaypoint w1(newOrder->pos, rad);
 	MapWaypoint w2(oldOrder->pos, rad);
@@ -145,16 +168,16 @@ void Unit::NextOrderPathfinding(Order* oldOrder, Order* newOrder, Map* map) {
 				int movetype = MOVE_FORMUP;
 				if(enemyContact || true)
 					movetype = MOVE_PASSINGTHROUGH;
-				newOrders.push_back(new MoveOrder(positions.at(npos-1), Rot, movetype, true, true, newOrder->target));
+				newOrders.push_back(std::make_shared<MoveOrder>(positions.at(npos-1), Rot, movetype, true, true, newOrder->target));
 				newOrders.at(newOrders.size() - 1)->setCombat();
 				newOrder->rot = Rot;
 			}
 			else if(newOrder->type == ORDER_ATTACK) {
-				newOrders.push_back(new MoveOrder(positions.at(npos-1), Rot, MOVE_PASSINGTHROUGH, true, true, newOrder->target));
+				newOrders.push_back(std::make_shared<MoveOrder>(positions.at(npos-1), Rot, MOVE_PASSINGTHROUGH, true, true, newOrder->target));
 				newOrders.at(newOrders.size()-1)->setCombat();
 			}
 			else
-				newOrders.push_back(new MoveOrder(positions.at(npos-1), Rot, MOVE_PASSINGTHROUGH, true, true));
+				newOrders.push_back(std::make_shared<MoveOrder>(positions.at(npos-1), Rot, MOVE_PASSINGTHROUGH, true, true));
 		}
 	}
 	orders.insert(orders.begin() + currentOrder + 1, newOrders.begin(), newOrders.end());
@@ -163,9 +186,10 @@ void Unit::NextOrderPathfinding(Order* oldOrder, Order* newOrder, Map* map) {
 	for(auto row: soldiers) {
 		for(auto soldier: row) {
 			if(soldier->currentOrder == currentOrder && currentOrder < orders.size() - 1) {
+				Eigen::Vector2d nextPos = orders.at(currentOrder+1)->pos;
 				MapWaypoint w1(soldier->pos, soldier->rad);
-				MapWaypoint w2(orders.at(currentOrder+1)->pos, soldier->rad);
-				if(FreePath(&w1, &w2, map)) {
+				MapWaypoint w2(nextPos, soldier->rad);
+				if((nextPos - soldier->pos).norm() <= 50 && FreePath(&w1, &w2, map)) {
 					soldier->arrived = true;
 					nSoldiersArrived++;
 				}
@@ -175,7 +199,7 @@ void Unit::NextOrderPathfinding(Order* oldOrder, Order* newOrder, Map* map) {
 }
 
 bool Unit::UseOrderTarget(Map* map) {
-	Order* current = orders.at(currentOrder);
+	Order* current = orders.at(currentOrder).get();
 	if(current->type == ORDER_TARGET && current->target->nLiveSoldiers > 0 && (current->target->pos - pos).norm() < range) {
 		Circle c1 = Circle(pos, OnSpotUnitRectangle(this).hw*0.7);
 		Circle c2 = Circle(current->target->pos, OnSpotUnitRectangle(current->target).hw*0.7);
@@ -224,7 +248,7 @@ void Unit::UpdateTargetPath(Map* map, EventManager* em) {
 		targetUpdateTimer.reset();
 	}
 	else if(orders.at(currentOrder)->type == ORDER_ATTACK) {
-		Eigen::Vector2d newPosTarget = dynamic_cast<AttackOrder*>(orders.at(currentOrder))->target->pos;
+		Eigen::Vector2d newPosTarget = dynamic_cast<AttackOrder*>(orders.at(currentOrder).get())->target->pos;
 		//posTarget = newPosTarget;
 		orders.at(currentOrder)->pos = newPosTarget;
 		MoveTarget();
@@ -273,7 +297,7 @@ void Unit::ResetCharging() {
 }
 
 void Unit::PostCombatFormup() {
-	orders.push_back(new MoveOrder(pos, rot, MOVE_FORMUP, true));
+	orders.push_back(std::make_shared<MoveOrder>(pos, rot, MOVE_FORMUP, true));
 }
 
 void Unit::FindRangedTarget(std::vector<Player*> players) {
@@ -303,7 +327,7 @@ void Unit::FindRangedTarget(std::vector<Player*> players) {
 	}
 }
 
-void Unit::SoldierMovement(Map* map, double* dt, double* time1, double* time2, double* time3, double* time4, double* timePass1, double* timePass2, double* timePass3) {
+void Unit::SoldierMovement(Map* map, double* dt) {//, double* time1, double* time2, double* time3, double* time4, double* timePass1, double* timePass2, double* timePass3) {
 	for(int i = 0; i < nrows; i++) {
 		for(int j = 0; j < ncols; j++) {
 			Soldier* soldier = soldiers.at(i).at(j);
@@ -314,17 +338,18 @@ void Unit::SoldierMovement(Map* map, double* dt, double* time1, double* time2, d
 
 				//possibly advancing soldier order during combat
 				int co = soldier->currentOrder;
-				auto start = std::chrono::system_clock::now();
-				auto end = std::chrono::system_clock::now();
-				start = std::chrono::system_clock::now();
-				if(!soldier->charging && orders.at(co)->type != ORDER_ATTACK && orders.size() > (co + 1) && enemyContact) { // I don't get this line, should it be type == ORDER_ATTACK?
-					Order* no = orders.at(co + 1);
+				//auto start = std::chrono::system_clock::now();
+				//auto end = std::chrono::system_clock::now();
+				//start = std::chrono::system_clock::now();
+				if(!soldier->charging && orders.at(co)->type != ORDER_ATTACK && orders.size() > (co + 1) && enemyContact) {
+					Order* no = orders.at(co + 1).get();
 					if(orders.at(co)->target && no->target) {
 						Circle c1(soldier->pos, soldier->rad);
 						Eigen::Vector2d nextPos = no->pos + no->rot * posInUnit.at(i).at(j);
 						Circle c2(nextPos, soldier->rad);
 						if(!soldier->arrived) {
-							if(FreePath(&c1,&c2,map)) {
+							//if(FreePath(&c1,&c2,map)) {
+							if((nextPos - soldier->pos).norm() <= 50 && FreePath(&c1,&c2,map)) {
 								soldier->arrived = true;
 								if(soldier->currentOrder == currentOrder)
 									nSoldiersArrived++;
@@ -332,34 +357,34 @@ void Unit::SoldierMovement(Map* map, double* dt, double* time1, double* time2, d
 						}
 					}
 				}
-				end = std::chrono::system_clock::now();
-				if(time1)
-					*time1 += std::chrono::duration<double>(end - start).count();
+				//end = std::chrono::system_clock::now();
+				//if(time1)
+				//	*time1 += std::chrono::duration<double>(end - start).count();
 
-				start = std::chrono::system_clock::now();
+				//start = std::chrono::system_clock::now();
 				//check if need to do indiv pathfinding, but only do this every second or so!
-				soldier->IndivPathProgression(map, timePass1, timePass2, timePass3);
-				end = std::chrono::system_clock::now();
-				if(time2)
-					*time2 += std::chrono::duration<double>(end - start).count();
+				soldier->IndivPathProgression(map);//, timePass1, timePass2, timePass3);
+				//end = std::chrono::system_clock::now();
+				//if(time2)
+				//	*time2 += std::chrono::duration<double>(end - start).count();
 
-				start = std::chrono::system_clock::now();
+				//start = std::chrono::system_clock::now();
 				//physics step
 				if(soldier->placed && soldier->alive) {
 					TimeStep(soldier, *dt);
 				}
-				end = std::chrono::system_clock::now();
-				if(time3)
-					*time3 += std::chrono::duration<double>(end - start).count();
+				//end = std::chrono::system_clock::now();
+				//if(time3)
+				//	*time3 += std::chrono::duration<double>(end - start).count();
 
-				start = std::chrono::system_clock::now();
+				//start = std::chrono::system_clock::now();
 				//advancing soldier order
 				if(soldier->alive && soldier->arrived) {
 					if(soldier->currentOrder < currentOrder) {
 						SoldierNextOrder(soldier, posInUnit.at(i).at(j));
 					}
 				}
-				end = std::chrono::system_clock::now();
+				//end = std::chrono::system_clock::now();
 			}
 		}
 	}

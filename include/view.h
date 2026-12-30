@@ -112,6 +112,7 @@ private:
 		void loadTextures();
 		void loadDamageTexture();
 		void createAnimations();
+		void clearAnimations();
 		void animateBackground(Animation* anime, ZoomableGUIController* ctrl);
 		void animateSelectionCircle(SoldierAnimation* anime, ZoomableGUIController* ctrl);
 		void animateSoldier(SoldierAnimation* anime, ZoomableGUIController* ctrl, bool hpAlpha = true, 
@@ -153,6 +154,8 @@ private:
 			loadTextures();
 			loadDamageTexture();
 		}
+
+		~View();
 	private:
 		void Update() {
 			GameEventManager* gem = Gem();
@@ -180,12 +183,7 @@ private:
 			}
 			else if(ev->type == UNIT_ROSTER_MODIFIED_EVENT) {
 				debug("Unit roster was modified. Generating new animations...");
-				legs.clear();
-				melee.clear();
-				ranged.clear();
-				bodies.clear();
-				damages.clear();
-				projectiles.clear();
+				clearAnimations();
 				debug("Cleared old animations.");
 				createAnimations();
 			}
@@ -373,6 +371,56 @@ void View::createAnimations() {
 	debug("bodies now contains " + std::to_string(bodies.size()) + " animations!\n");
 }
 
+void View::clearAnimations() {
+	for(auto anime : legs) delete anime;
+	legs.clear();
+	for(auto anime : melee) delete anime;
+	melee.clear();
+	for(auto anime : ranged) delete anime;
+	ranged.clear();
+	for(auto anime : bodies) delete anime;
+	bodies.clear();
+	for(auto anime : damages) delete anime;
+	damages.clear();
+	for(auto anime : projectiles) delete anime;
+	projectiles.clear();
+}
+
+View::~View() {
+	clearAnimations();
+
+	if(background) delete background->object;
+	delete background;
+
+	delete textControls;
+	delete textInputAdvice;
+	delete textInput;
+	delete objInformation;
+	delete gameInstructions;
+	delete objCircle;
+	delete token;
+	delete damage;
+	delete backgroundTexture;
+
+	auto deleteTextures = [](std::map<std::string, ImgTexture*>& textures) {
+		for(auto& entry : textures) delete entry.second;
+		textures.clear();
+	};
+	deleteTextures(blueLegTextures);
+	deleteTextures(redLegTextures);
+	deleteTextures(blueBodyTextures);
+	deleteTextures(redBodyTextures);
+	deleteTextures(blueMeleeTextures);
+	deleteTextures(redMeleeTextures);
+	deleteTextures(blueRangedTextures);
+	deleteTextures(redRangedTextures);
+	deleteTextures(projectileTextures);
+
+	if(font) TTF_CloseFont(font);
+	if(fontLarge) TTF_CloseFont(fontLarge);
+	font = NULL; fontLarge = NULL;
+}
+
 void View::drawMapObjects(KeyboardAndMouseController* ctrl, Model* model) {
 	if(model->settings.show_map_object_outlines) {
 		for(auto obj : map->mapObjects) {
@@ -433,15 +481,15 @@ void View::drawTileObjectCollision(KeyboardAndMouseController* ctrl) {
 
 void View::drawProposedOrders1(KeyboardAndMouseController* ctrl, Model* model) {
 	
-	auto drawOrderList = [&](std::vector<Order*> orders, Unit* unit, Color* drawColor) {
+	auto drawOrderList = [&](const std::vector<OrderPtr>& orders, Unit* unit, Color* drawColor) {
 		for(int n_order = 0; n_order < orders.size(); n_order++) {
-			Order* o = orders.at(n_order);
+			Order* o = orders.at(n_order).get();
 			if(unit->placed && n_order == 0) {
 				Point p1(o->pos); Point p2(unit->pos);
 				DrawLine(&p1, &p2, renderer, drawColor, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
 			}
 			if(n_order > 0) {
-				Order* prevo = orders.at(n_order-1);
+				Order* prevo = orders.at(n_order-1).get();
 				Point p1(o->pos); Point p2(prevo->pos);
 				DrawLine(&p1, &p2, renderer, drawColor, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
 			}
@@ -460,7 +508,7 @@ void View::drawProposedOrders1(KeyboardAndMouseController* ctrl, Model* model) {
 	if(ctrl->state() == CTRL_GIVING_ORDERS && ctrl->selectedUnit) {
 		drawOrderList(ctrl->orders, ctrl->selectedUnit, colorGrey);
 	}
-	if(model->state == MODEL_GAME_PAUSED) {
+	if(model->state == MODEL_GAME_PAUSED || model->state == MODEL_GAME_READY_TO_START) {
 		for(int n_unit = 0; n_unit < ctrl->selectedPlayer->units.size(); n_unit++) {
 			Color* drawColor;
 			if(ctrl->selectedPlayer->units.at(n_unit) == ctrl->selectedUnit)
@@ -471,7 +519,7 @@ void View::drawProposedOrders1(KeyboardAndMouseController* ctrl, Model* model) {
 					drawColor = colorBlue;
 			}
 			Unit* unit = ctrl->selectedPlayer->units.at(n_unit);
-			std::vector<Order*> orders = ctrl->orderList.at(n_unit);
+			std::vector<OrderPtr> orders = ctrl->orderList.at(n_unit);
 			if(orders.size() == 0) orders = unit->orders;
 			if(unit->nLiveSoldiers > 0)
 				drawOrderList(orders, unit, drawColor);
@@ -522,40 +570,45 @@ void View::drawCurrentOrders(KeyboardAndMouseController* ctrl, Model* model, Uni
 			}
 		}
 						
-		if(ctrl->selectedUnit) {
-			if(ctrl->selectedUnit == unit) {
-				// draw unit order path
-				DrawUnitArrow(unit->posTarget, unit->rotTarget, renderer, colorGreen, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
-				debug(std::to_string(unit->orders.size()));
-				for(int i = 0; i < unit->orders.size(); i++) {
-					Order* o = unit->orders.at(i);
-					if(o->type == ORDER_MOVE) {
-						Rrectangle rec = UnitRectangle(unit, i);
-						DrawPolygon(&rec, renderer, colorGreen, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
-					}
-					else if(o->type == ORDER_ATTACK) {
-						AttackOrder* ao = dynamic_cast<AttackOrder*>(o);
-						Rrectangle rec = UnitRectangle(ao->target, ao->target->currentOrder);
-						DrawPolygon(&rec, renderer, colorOrange, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
-					}
-					else if(o->type == ORDER_TARGET) {
-						TargetOrder* to = dynamic_cast<TargetOrder*>(o);
-						Rrectangle rec = UnitRectangle(to->target, to->target->currentOrder);
-						DrawPolygon(&rec, renderer, colorOrange, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
-					}
-					if(i == 0 && unit->placed) {
-						Point p1(o->pos); Point p2(unit->pos);
-						DrawLine(&p1, &p2, renderer, colorGreen, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
-					}
-					if(i > 0) {
-						Order* prevo = unit->orders.at(i-1);
-						Point p1(o->pos); Point p2(prevo->pos);
-						DrawLine(&p1, &p2, renderer, colorGreen, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
-					}
-					debug("this loop might be infinite");
+		bool isSelected = (ctrl->selectedUnit == unit);
+		bool showAllOrders = model->settings.show_all_unit_orders;
+		if(isSelected || showAllOrders) {
+			// selected unit keeps the highlight green; with show_all_unit_orders every other
+			// unit's order path is drawn too, colored by owning player instead
+			Color* drawColor = colorGreen;
+			if(!isSelected)
+				drawColor = (unit->player == model->player1) ? colorBlue : colorRed;
+			// draw unit order path
+			DrawUnitArrow(unit->posTarget, unit->rotTarget, renderer, drawColor, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
+			debug(std::to_string(unit->orders.size()));
+			for(int i = 0; i < unit->orders.size(); i++) {
+				Order* o = unit->orders.at(i).get();
+				if(o->type == ORDER_MOVE) {
+					Rrectangle rec = UnitRectangle(unit, i);
+					DrawPolygon(&rec, renderer, drawColor, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
 				}
-				debug("or not");
+				else if(o->type == ORDER_ATTACK) {
+					AttackOrder* ao = dynamic_cast<AttackOrder*>(o);
+					Rrectangle rec = UnitRectangle(ao->target, ao->target->currentOrder);
+					DrawPolygon(&rec, renderer, colorOrange, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
+				}
+				else if(o->type == ORDER_TARGET) {
+					TargetOrder* to = dynamic_cast<TargetOrder*>(o);
+					Rrectangle rec = UnitRectangle(to->target, to->target->currentOrder);
+					DrawPolygon(&rec, renderer, colorOrange, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
+				}
+				if(i == 0 && unit->placed) {
+					Point p1(o->pos); Point p2(unit->pos);
+					DrawLine(&p1, &p2, renderer, drawColor, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
+				}
+				if(i > 0) {
+					Order* prevo = unit->orders.at(i-1).get();
+					Point p1(o->pos); Point p2(prevo->pos);
+					DrawLine(&p1, &p2, renderer, drawColor, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
+				}
+				debug("this loop might be infinite");
 			}
+			debug("or not");
 		}
 						
 	}
@@ -594,13 +647,15 @@ void View::drawGameObjects(KeyboardAndMouseController* ctrl) {
 	for(auto anime : damages) {
 		animateSoldier(anime, ctrl, false);
 	}
-	for(auto anime : projectiles) {
+	for(auto it = projectiles.begin(); it != projectiles.end(); ) {
+		ProjectileAnimation* anime = *it;
 		animateProjectile(anime, ctrl);
 		if(anime->projectile->dead) {
-			ProjectileAnimation* tempProj = anime;
-			std::erase(projectiles, anime);
-			//delete tempProj;	///////// VERY IMPORTANT
+			// The actual projectile belongs to the model.
+			it = projectiles.erase(it);
+			delete anime;
 		}
+		else it = std::next(it);
 	}
 	for(auto anime : bodies) {
 		Soldier* soldier = anime->soldier;
@@ -689,6 +744,7 @@ void View::drawUI(KeyboardAndMouseController* ctrl, Model* model) {
 	//	gameState = ""; break;
 	case MODEL_GAME_RUNNING:
 		gameState = _running; break;
+	case MODEL_GAME_READY_TO_START:
 	case MODEL_GAME_PAUSED:
 		if(ctrl->selectedPlayer == model->player1) gameState = _p1Order;
 		else gameState = _p2Order;
@@ -698,6 +754,7 @@ void View::drawUI(KeyboardAndMouseController* ctrl, Model* model) {
 	}
 	switch(model->state) {
 	case MODEL_GAME_RUNNING:
+	case MODEL_GAME_READY_TO_START:
 	case MODEL_GAME_PAUSED:
 	case MODEL_GAME_OVER:
 		gameInstructions->loadFromString(gameState, fontLarge, colorText, textwidth);
@@ -917,7 +974,7 @@ void MapEditorView::drawPlacedObjects(MapEditorController* ctrl) {
 					if(nc == 1) corCol = colorGrey;
 					if(nc == 2) corCol = darkGrey;
 					if(nc == 3) corCol = darkGreen;
-					Corner* corner = rec->corners.at(nc);
+					Corner* corner = &rec->corners.at(nc);
 					Circle circ(corner->pos, rec->hdiag*0.25);
 					DrawCircle(&circ, renderer, corCol, SCREEN_WIDTH, SCREEN_HEIGHT, ctrl->zoom, ctrl->center);
 				}

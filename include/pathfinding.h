@@ -3,7 +3,7 @@
 
 #include <map.h>
 #include <model.h>
-#include <Dense>
+#include <Eigen/Dense>
 
 
 enum TILEWALKER_DIRECTION {
@@ -48,13 +48,11 @@ public:
 		_dontShow = dontShow;
 		CreateRectangle(w1, w2);
 		grid = map->grids.back();
-		//std::cout << "grid dimensions: " << grid->nrows << " " << grid->ncols << "\n";
-		//std::cout << "tilesize: " << grid->tilesize << "\n";
 		SetLines();
 		SetStartPoint();
 		SetEndPoint();
 		if(!_dontShow)
-			std::cout << "end_path: " << end_path << ", end_ind: " << end_ind << ", nrows: " << grid->nrows << ", ncols: " << grid->ncols << " " << rec.corners.at(1)->x() << "\n";
+			std::cout << "end_path: " << end_path << ", end_ind: " << end_ind << ", nrows: " << grid->nrows << ", ncols: " << grid->ncols << " " << rec.corners.at(1).x() << "\n";
 	}
 
 };
@@ -90,15 +88,15 @@ void TileWalker::CreateRectangle(Circle* w1, Circle* w2) {
 		Eigen::Matrix2d rot; rot << cos, -sin, sin, cos;
 		rec = Rrectangle(hw, hl, c1->pos + 0.5*diff, rot);
 		//std::cout << "Rectangle corenrs:\n";
-		//std::cout << rec.corners.at(0)->pos << "\n";
-		//std::cout << rec.corners.at(1)->pos << "\n";
-		//std::cout << rec.corners.at(2)->pos << "\n";
-		//std::cout << rec.corners.at(3)->pos << "\n";
+		//std::cout << rec.corners.at(0).pos << "\n";
+		//std::cout << rec.corners.at(1).pos << "\n";
+		//std::cout << rec.corners.at(2).pos << "\n";
+		//std::cout << rec.corners.at(3).pos << "\n";
 }
 
 void TileWalker::SetLines() {
-	line1 = Straight(rec.corners.at(0), rec.corners.at(1));
-	line2 = Straight(rec.corners.at(3), rec.corners.at(2));
+	line1 = Straight(&rec.corners.at(0), &rec.corners.at(1));
+	line2 = Straight(&rec.corners.at(3), &rec.corners.at(2));
 	SetDirection();
 }
 
@@ -119,7 +117,7 @@ void TileWalker::SetDirection() {
 }
 
 void TileWalker::SetEndPoint() {
-	Eigen::Vector2d end_point = rec.corners.at(2)->pos;
+	Eigen::Vector2d end_point = rec.corners.at(2).pos;
 	int end_row = (int) (end_point.y() / grid->tilesize);
 	end_row = legalizeIndex(end_row, grid->nrows);
 	int end_col = (int) (end_point.x() / grid->tilesize);
@@ -134,10 +132,10 @@ void TileWalker::SetEndPoint() {
 		end_ind = end_row;
 		break;
 	case TW_WIDE_DOWN:
-		end_row = (int) (line2.y(rec.corners.at(1)->pos.x()) / grid->tilesize);
+		end_row = (int) (line2.y(rec.corners.at(1).pos.x()) / grid->tilesize);
 		//end_row = (int) (line2.y((end_row+1)*grid->tilesize) / grid->tilesize);
 		//end_row = legalizeIndex(end_row, grid->nrows);
-		end_col = (int) (rec.corners.at(1)->x() / grid->tilesize);
+		end_col = (int) (rec.corners.at(1).x() / grid->tilesize);
 		end_col = legalizeIndex(end_col, grid->ncols);
 		end_row = (int) (line2.y((end_col+1)*grid->tilesize) / grid->tilesize);
 		end_row = legalizeIndex(end_row, grid->nrows);
@@ -145,9 +143,9 @@ void TileWalker::SetEndPoint() {
 		end_ind = end_row;
 		break;
 	case TW_TALL_UP:
-		end_row = (int) (rec.corners.at(1)->pos.y() / grid->tilesize);
+		end_row = (int) (rec.corners.at(1).pos.y() / grid->tilesize);
 		end_row = legalizeIndex(end_row, grid->nrows);
-		//end_col = (int) (line2.x(rec.corners.at(1)->pos.y()) / grid->tilesize);
+		//end_col = (int) (line2.x(rec.corners.at(1).pos.y()) / grid->tilesize);
 		end_col = (int) (line2.x((end_row+1)*grid->tilesize) / grid->tilesize);
 		end_col = legalizeIndex(end_col, grid->ncols);
 		end_path = end_row;
@@ -164,7 +162,7 @@ void TileWalker::SetEndPoint() {
 }
 
 void TileWalker::SetStartPoint() {
-	Eigen::Vector2d start_point = rec.corners.at(0)->pos;
+	Eigen::Vector2d start_point = rec.corners.at(0).pos;
 	int start_row = (int) (start_point.y() / grid->tilesize);
 	start_row = legalizeIndex(start_row, grid->nrows);
 	//std::cout << "initial starting row: " << start_row << "\n";
@@ -183,9 +181,9 @@ void TileWalker::SetStartPoint() {
 		upper_bound = legalizeIndex(upper_bound, grid->nrows);
 		break;
 	case TW_WIDE_DOWN:
-		//start_row = (int) (line1.y(rec.corners.at(3)->pos.x()) / grid->tilesize);
+		//start_row = (int) (line1.y(rec.corners.at(3).pos.x()) / grid->tilesize);
 		//start_row = legalizeIndex(start_row, grid->nrows);
-		start_col = (int) (rec.corners.at(3)->x() / grid->tilesize);
+		start_col = (int) (rec.corners.at(3).x() / grid->tilesize);
 		start_col = legalizeIndex(start_col, grid->ncols);
 		start_row = (int) (line1.y(start_col*grid->tilesize) / grid->tilesize);
 		start_row = legalizeIndex(start_row, grid->nrows);
@@ -195,9 +193,9 @@ void TileWalker::SetStartPoint() {
 		upper_bound = legalizeIndex(upper_bound, grid->nrows);
 		break;
 	case TW_TALL_UP:
-		start_row = (int) (rec.corners.at(3)->pos.y() / grid->tilesize);
+		start_row = (int) (rec.corners.at(3).pos.y() / grid->tilesize);
 		start_row = legalizeIndex(start_row, grid->nrows);
-		//start_col = (int) (line1.x(rec.corners.at(3)->pos.y()) / grid->tilesize);
+		//start_col = (int) (line1.x(rec.corners.at(3).pos.y()) / grid->tilesize);
 		start_col = (int) (line1.x(start_row*grid->tilesize) / grid->tilesize);
 		start_col = legalizeIndex(start_col, grid->ncols);
 		path = start_row;
@@ -222,10 +220,11 @@ void TileWalker::SetStartPoint() {
 }
 
 gridpiece* TileWalker::Next() {
-	walkedTiles.push_back(current);
 	//std::cout << "direction: " << direction << ", step: " << cnt << ", lbound: " << lower_bound << ", ubound:" << upper_bound << ", ind: " << current_ind << ", path: " << path << "\n";
-	if(!_dontShow)
+	if(!_dontShow) {
+		walkedTiles.push_back(current);
 		std::cout << direction << " " << path << " " << current_ind << " " << end_path << " " << end_ind << "\n";
+	}
 	//std::cout << "if nothing disrupts the previous message we are stuck!\n";
 	if(current_ind == end_ind && path == end_path) {
 		current = NULL;
@@ -289,15 +288,15 @@ gridpiece* TileWalker::Next() {
 		switch(direction) {
 		case TW_WIDE_UP:
 		case TW_WIDE_DOWN:
-			if(current_ind < 0 || current_ind > grid->nrows || path < 0 || path > grid->ncols)
-				current = end;
+			if(current_ind < 0 || current_ind >= grid->nrows || path < 0 || path >= grid->ncols)
+				current = NULL;
 			else
 				current = grid->grid.at(current_ind).at(path);
 			break;
 		case TW_TALL_UP:
 		case TW_TALL_DOWN:
-			if(path < 0 || path > grid->nrows || current_ind < 0 || current_ind > grid->ncols)
-				current = end;
+			if(path < 0 || path >= grid->nrows || current_ind < 0 || current_ind >= grid->ncols)
+				current = NULL;
 			else
 				current = grid->grid.at(path).at(current_ind);
 			break;
@@ -450,20 +449,20 @@ std::vector<Eigen::Vector2d> findExplicitPath(int start, int end, Map* map) {
 	return positions;
 }
 
-std::vector<Eigen::Vector2d> findPath(Circle* w1, Circle* w2, Map* map, double* time = NULL, Model* model = NULL) {
-	auto startTime = std::chrono::system_clock::now();
-	auto endTime = std::chrono::system_clock::now();
+std::vector<Eigen::Vector2d> findPath(Circle* w1, Circle* w2, Map* map, Model* model = NULL) {
+	//auto startTime = std::chrono::system_clock::now();
+	//auto endTime = std::chrono::system_clock::now();
 	// finding waypoints with line of sight to start and goal
 	std::vector<int> visibleStart = std::vector<int>();
 	std::vector<int> visibleEnd = std::vector<int>();
 	//std::cout << "there are " << map->waypoints.size() << " wps to check.\n";
 	for(int j = 0; j < map->waypoints.size(); j++) {
-		startTime = std::chrono::system_clock::now();
+		//startTime = std::chrono::system_clock::now();
 		if(FreePath(w2, map->waypoints.at(j), map)) {visibleStart.push_back(j);}
 		if(FreePath(w1, map->waypoints.at(j), map)) {visibleEnd.push_back(j);}
-		endTime = std::chrono::system_clock::now();
-		if(time)
-			*time += std::chrono::duration<double>(endTime - startTime).count();
+		//endTime = std::chrono::system_clock::now();
+		//if(time)
+		//	*time += std::chrono::duration<double>(endTime - startTime).count();
 		//std::cout << "checked wp " << j << "\n";
 	}
 	// finding shortest-total-path combination

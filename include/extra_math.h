@@ -5,10 +5,10 @@
 #define _USE_MATH_DEFINES
 #endif
 
-#include <Dense>
+#include <Eigen/Dense>
 #include <iostream>
 
-// Trigonometric functions
+//Trigonometric functions
 double Angle(double sin, double cos) {
 	if(sin > 0) {
 		return acos(cos);
@@ -80,14 +80,12 @@ public:
 	double x(double y) {
 		if(vertical)
 			return vertical_x;
-		//if(a == 0)
-		//	return 0;
 		return (y - b)/a;
 	}
 };
 
 Eigen::Vector2d StraightIntersect(Straight l1, Straight l2) {
-	// ONLY WORKS if intersect EXISTS
+	//only works if intersect exists
 	Eigen::Vector2d intersect;
 	double x,y;
 	if(l1.vertical) {
@@ -120,30 +118,20 @@ public:
 	}
 };
 
-class Ppolygon;
-//class Rrectangle;
-
-class Corner : public Point { // point that holds reference to the polygon it is a part of
+class Corner : public Point { // a polygon's vertex, held by value in Ppolygon::corners
 public:
-	Ppolygon* pol;
-
-	Corner(Eigen::Vector2d pos, Ppolygon* pol) : Point(pos) {
-		//this->pos = pos;
-		this->pol = pol;
-	}
+	Corner(Eigen::Vector2d pos) : Point(pos) {}
 };
 
 class Ppolygon : public Point {
 public:
-	//Eigen::Vector2d pos;
 	Eigen::Matrix2d rot;
-	std::vector<Corner*> corners;
+	std::vector<Corner> corners;
 
 	void Reposition(Eigen::Vector2d pos);
 	void Rotate(Eigen::Matrix2d rot);
 
 	Ppolygon(Eigen::Vector2d pos, Eigen::Matrix2d rot) : Point(pos) {
-		//this->pos = pos;
 		this->rot = rot;
 	}
 };
@@ -154,7 +142,6 @@ public:
 	double b;
 	double gamma; // in degree
 	Eigen::Matrix2d gamma_rot;
-	//void Reshape(double a, double b, double gamma);
 
 	Triangle(double a, double b, double gamma, Eigen::Vector2d pos, Eigen::Matrix2d rot) : Ppolygon(pos, rot) {
 		if(a == 0) this->a = 1;
@@ -165,13 +152,14 @@ public:
 		else this->gamma = gamma;
 		//M_PI
 		gamma_rot = Rotation(M_PI/180*this->gamma);
-		corners.push_back(new Corner(pos, this));
+		corners.reserve(3);
+		corners.push_back(Corner(pos));
 		Eigen::Vector2d p3(this->b, 0);
 		p3 = (rot * (gamma_rot * p3)) + pos;
-		corners.push_back(new Corner(p3, this));
+		corners.push_back(Corner(p3));
 		Eigen::Vector2d p2(this->a, 0);
 		p2 = (rot * p2) + pos;
-		corners.push_back(new Corner(p2, this));
+		corners.push_back(Corner(p2));
 	}
 
 	void Reshape(double a, double b, double gamma) {
@@ -184,10 +172,10 @@ public:
 		gamma_rot = Rotation(M_PI/180*this->gamma);
 		Eigen::Vector2d p3(this->b, 0);
 		p3 = (rot * (gamma_rot * p3)) + pos;
-		corners.at(1)->pos = p3;
+		corners.at(1).pos = p3;
 		Eigen::Vector2d p2(this->a, 0);
 		p2 = (rot * p2) + pos;
-		corners.at(2)->pos = p2;
+		corners.at(2).pos = p2;
 	}
 };
 
@@ -196,15 +184,10 @@ public:
 	double hl;	//half length
 	double hw;	//half width
 	double hdiag;
-	//Eigen::Vector2d pos;	//center
-	//Eigen::Matrix2d rot;
-	//std::vector<Corner> corners;
 
 	Rrectangle(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot);
 	Rrectangle() : Rrectangle(1, 1, Eigen::Vector2d(1.,1.), Eigen::Matrix2d::Identity()) {}
 
-	//void Reposition(Eigen::Vector2d pos);
-	//void Rotate(Eigen::Matrix2d rot);
 	void Reshape(double hl, double hw);
 };
 
@@ -223,31 +206,30 @@ Rrectangle::Rrectangle(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2
 	this->hl = hl;
 	this->hw = hw;
 	this->hdiag = pow(hw*hw + hl*hl, 0.5);
-	//this->pos = pos;
-	//this->rot = rot;
 	Eigen::Vector2d cornerPos;
+	corners.reserve(4);
 	cornerPos << -hw, hl; cornerPos = rot*cornerPos + pos;
-	corners.push_back(new Corner(cornerPos, dynamic_cast<Ppolygon*>(this)));
+	corners.push_back(Corner(cornerPos));
 	cornerPos << hw, hl; cornerPos = rot*cornerPos + pos;
-	corners.push_back(new Corner(cornerPos, this));
+	corners.push_back(Corner(cornerPos));
 	cornerPos << hw, -hl; cornerPos = rot*cornerPos + pos;
-	corners.push_back(new Corner(cornerPos, this));
+	corners.push_back(Corner(cornerPos));
 	cornerPos << -hw, -hl; cornerPos = rot*cornerPos + pos;
-	corners.push_back(new Corner(cornerPos, this));
+	corners.push_back(Corner(cornerPos));
 }
 
 void Ppolygon::Reposition(Eigen::Vector2d pos) {
 	Eigen::Vector2d dist = pos - this->pos;
-	for(auto corner : corners) {
-		corner->pos += dist;
+	for(auto& corner : corners) {
+		corner.pos += dist;
 	}
 	this->pos += dist;
 }
 
 void Ppolygon::Rotate(Eigen::Matrix2d rot) {
 	Eigen::Matrix2d rotDiff = rot * this->rot.transpose();
-	for(auto corner : corners) {
-		corner->pos = rotDiff * (corner->pos - pos) + pos;
+	for(auto& corner : corners) {
+		corner.pos = rotDiff * (corner.pos - pos) + pos;
 	}
 	this->rot = rot;
 }
@@ -255,21 +237,15 @@ void Ppolygon::Rotate(Eigen::Matrix2d rot) {
 void Rrectangle::Reshape(double hl, double hw) {
 	Eigen::Vector2d cornerPos;
 	cornerPos << -hw, hl; cornerPos = rot*cornerPos + pos;
-	corners.at(0)->pos = cornerPos;
+	corners.at(0).pos = cornerPos;
 	cornerPos << hw, hl; cornerPos = rot*cornerPos + pos;
-	corners.at(1)->pos = cornerPos;
+	corners.at(1).pos = cornerPos;
 	cornerPos << hw, -hl; cornerPos = rot*cornerPos + pos;
-	corners.at(2)->pos = cornerPos;
+	corners.at(2).pos = cornerPos;
 	cornerPos << -hw, -hl; cornerPos = rot*cornerPos + pos;
-	corners.at(3)->pos = cornerPos;
+	corners.at(3).pos = cornerPos;
 	this->hl = hl;
 	this->hw = hw;
-}
-
-Eigen::Vector2d LineLineIntersect(Point* p00, Point* p01, Point* p10, Point* p11) {
-	Eigen::Vector2d intersect;
-
-	return intersect;
 }
 
 
@@ -301,7 +277,6 @@ bool LineLineCollision(Point* p00, Point* p01, Point* p10, Point* p11) {
 	p3 = rot * p3;
 	p4 = rot * p4;
 	if(p3.coeff(1) == p4.coeff(1)) {
-		// special case, all ends should return
 		if(p3.coeff(1) == 0) {
 			if(std::min(p3.coeff(0), p4.coeff(0)) <= 0 && 
 				0 <= std::max(p3.coeff(0), p4.coeff(0)))
@@ -323,17 +298,6 @@ bool LineLineCollision(Point* p00, Point* p01, Point* p10, Point* p11) {
 }
 
 bool LineCircleCollision(Point* l1, Point* l2, Circle* circ) {
-	//if(l1->pos == circ->pos) return true; // prevents division by 0
-	/*else {
-		Eigen::Vector2d va = l2->pos - l1->pos;
-		Eigen::Vector2d vb = circ->pos - l1->pos;
-		double van = va.norm();
-		double crossProd = std::abs(va.coeff(0)*vb.coeff(1) - va.coeff(1)*vb.coeff(0));
-		double dotProd = va.dot(vb);
-		if(circ->rad >= crossProd / van && dotProd >= 0 && dotProd <= 1)
-			return true;
-		return circ->rad >= vb.norm() || circ->rad >= (circ->pos - l2->pos).norm();
-	}*/
 	Eigen::Matrix2d rot;
 	Eigen::Vector2d l = l2->pos - l1->pos;
 	Eigen::Vector2d lc = circ->pos - l1->pos;
@@ -341,7 +305,6 @@ bool LineCircleCollision(Point* l1, Point* l2, Circle* circ) {
 	double sin = l.coeff(1) / L;
 	double cos = l.coeff(0) / L;
 	rot << cos, -sin, sin, cos;
-	//Eigen::Vector2d lrot = rot.transpose()*l;
 	Eigen::Vector2d lcrot = rot.transpose()*lc;
 	if(0 < lcrot.coeff(0) && lcrot.coeff(0) < L)
 		return abs(lcrot.coeff(1)) < circ->rad;
@@ -359,7 +322,7 @@ bool PointBelowLine(Point* p, Point* l1, Point* l2) {	// checks the direction of
 
 bool PointPolygonCollision(Point* p, Ppolygon* pol) {
 	for(int nCorner = 0; nCorner < pol->corners.size(); nCorner++) {
-		if(!PointBelowLine(p, pol->corners.at(nCorner), pol->corners.at((nCorner+1)%pol->corners.size())))
+		if(!PointBelowLine(p, &pol->corners.at(nCorner), &pol->corners.at((nCorner+1)%pol->corners.size())))
 			return false;
 	}
 	return true;
@@ -376,8 +339,8 @@ bool LinePolygonCollision(Point* l1, Point* l2, Ppolygon* pol) {
 	if(PointPolygonCollision(l1, pol)) return true;
 	if(PointPolygonCollision(l2, pol)) return true;
 	for(int nCorner = 0; nCorner < pol->corners.size() * 0.5; nCorner++) {
-		if(LineLineCollision(l1, l2, 
-			pol->corners.at(nCorner), pol->corners.at((nCorner + pol->corners.size()/2)%pol->corners.size())))
+		if(LineLineCollision(l1, l2,
+			&pol->corners.at(nCorner), &pol->corners.at((nCorner + pol->corners.size()/2)%pol->corners.size())))
 			return true;
 	}
 	return false;
@@ -388,8 +351,8 @@ bool LineRectangleCollison(Point* l1, Point* l2, Rrectangle* rec) {
 	if(PointPolygonCollision(l1, rec)) return true;
 	if(PointPolygonCollision(l2, rec)) return true;
 	// check one diagonal from every point for crossing the line
-	if(LineLineCollision(l1, l2, (rec->corners.at(0)), (rec->corners.at(2)))) return true;
-	if(LineLineCollision(l1, l2, (rec->corners.at(1)), (rec->corners.at(3)))) return true;
+	if(LineLineCollision(l1, l2, &rec->corners.at(0), &rec->corners.at(2))) return true;
+	if(LineLineCollision(l1, l2, &rec->corners.at(1), &rec->corners.at(3))) return true;
 	return false;
 }
 
@@ -398,15 +361,9 @@ bool CirclePolygonCollision(Circle* circ, Ppolygon* pol) {
 	if(PointPolygonCollision(circ, pol)) {
 		return true;
 	}
-	/*for(int nCorner = 0; nCorner < pol->corners.size(); nCorner++) {
-		if(!PointBelowLine(circ, pol->corners.at(nCorner), pol->corners.at((nCorner+1)%pol->corners.size()))) {
-			//std::cout << "line-circle-collision\n";
-			return false;
-		}
-	}*/
 	// or circle must touch a line of the polygon
 	for(int nCorner = 0; nCorner < pol->corners.size(); nCorner++) {
-		if(LineCircleCollision(pol->corners.at(nCorner), pol->corners.at((nCorner+1)%pol->corners.size()), circ))
+		if(LineCircleCollision(&pol->corners.at(nCorner), &pol->corners.at((nCorner+1)%pol->corners.size()), circ))
 			return true;
 	}
 	return false;
@@ -414,57 +371,21 @@ bool CirclePolygonCollision(Circle* circ, Ppolygon* pol) {
 
 bool CircleRectangleCollision(Circle* circle, Rrectangle* rec) {
 	return CirclePolygonCollision(circle, rec);
-	/*Eigen::Vector2d rotCPos = rec->rot.transpose() * (circle->pos - rec->pos);
-	if(-(rec->hw + circle->rad) <= rotCPos.coeff(0) && rotCPos.coeff(0) <= (rec->hw + circle->rad) 
-		&& -(rec->hl) <= rotCPos.coeff(1) && rotCPos.coeff(1) <= (rec->hl)) {
-		return true;
-	}
-	if(-(rec->hw) <= rotCPos.coeff(0) && rotCPos.coeff(0) <= (rec->hw) 
-		&& -(rec->hl + circle->rad) <= rotCPos.coeff(1) && rotCPos.coeff(1) <= (rec->hl + circle->rad)) {
-		return true;
-	}
-	for(auto corner : rec->corners) {
-		if((circle->pos - corner.pos).norm() <= (circle->rad)) {
-			return true;
-		}
-	}*/
-
-	/*if(LineCircleCollision(&rec->corners.at(0), &rec->corners.at(1), circle)) {
-		std::cout << "edge 01\n";
-		return true;
-	}
-	if(LineCircleCollision(&rec->corners.at(1), &rec->corners.at(2), circle)) {
-		std::cout << "edge 12\n";
-		return true;
-	}
-	if(LineCircleCollision(&rec->corners.at(2), &rec->corners.at(3), circle)) {
-		std::cout << "edge 23\n";
-		return true;
-	}
-	if(LineCircleCollision(&rec->corners.at(3), &rec->corners.at(0), circle)) {
-		std::cout << "edge 30\n";
-		return true;
-	}
-	if(PointPolygonCollision(circle, rec)) {
-		std::cout << "inside\n";	
-		return true;
-	}
-	return false;*/
 }
 
 bool PolygonPolygonCollision(Ppolygon* pol1, Ppolygon* pol2) {
-	for(auto corner : pol1->corners) {
-		if(PointPolygonCollision(corner, pol2)) return true;
+	for(auto& corner : pol1->corners) {
+		if(PointPolygonCollision(&corner, pol2)) return true;
 	}
-	for(auto corner : pol2->corners) {
-		if(PointPolygonCollision(corner, pol1)) return true;
+	for(auto& corner : pol2->corners) {
+		if(PointPolygonCollision(&corner, pol1)) return true;
 	}
 	// check one diagonal connected to each corner
 	for(int nCorner1 = 0; nCorner1 < pol1->corners.size() * 0.5; nCorner1++) {
 		for(int nCorner2 = 0; nCorner2 < pol2->corners.size(); nCorner2++) {
 			if(LineLineCollision(
-				pol1->corners.at(nCorner1), pol1->corners.at((nCorner1 + pol1->corners.size()/2)%pol1->corners.size()),
-				pol2->corners.at(nCorner2), pol2->corners.at((nCorner2+1)%pol2->corners.size())
+				&pol1->corners.at(nCorner1), &pol1->corners.at((nCorner1 + pol1->corners.size()/2)%pol1->corners.size()),
+				&pol2->corners.at(nCorner2), &pol2->corners.at((nCorner2+1)%pol2->corners.size())
 				))
 				return true;
 		}
@@ -485,17 +406,6 @@ bool PolygonPolygonCollision(Ppolygon* pol1, Ppolygon* pol2) {
 
 bool RectangleRectangleCollision(Rrectangle* rec1, Rrectangle* rec2) {
 	return PolygonPolygonCollision(rec1, rec2);
-	// below is wrong
-	for(auto corner : rec1->corners) {
-		if(PointRectangleCollision(corner, rec2)) {return true;}
-	}
-	for(auto corner : rec2->corners) {
-		if(PointRectangleCollision(corner, rec1)) {return true;}
-	}
-	if(LineLineCollision((rec1->corners.at(3)), (rec1->corners.at(1)), (rec2->corners.at(3)), (rec2->corners.at(1)))) {
-		return true;
-	}
-	return false;
 }
 
 bool CircleCircleCollision(Circle* circ1, Circle* circ2) {
@@ -511,8 +421,8 @@ bool LenientToughCircleRectangleCollision(Circle* circ, Rrectangle* rec) {
 	if(collision) return true;
 	else {
 		double diag = std::sqrt(2 * circ->rad * circ->rad);
-		for(auto corner : rec->corners) {
-			if((circ->pos - corner->pos).norm() < diag * 0.95) return true;
+		for(auto& corner : rec->corners) {
+			if((circ->pos - corner.pos).norm() < diag * 0.95) return true;
 		}
 		return false;
 	}
