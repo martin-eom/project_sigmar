@@ -43,14 +43,17 @@ bool orderCollidesWithMapObjects(Eigen::Vector2d pos, Eigen::Matrix2d rot, Map* 
 	return false;
 }
 
+bool canShootTarget(Unit* unit, Unit* target, Map* map) {
+	double unitRad = std::max((unit->ncols - 1)*unit->xspacing*0.5 + unit->soldiers.at(0).at(0)->rad, (unit->nrows - 1)*unit->xspacing*0.5 + unit->soldiers.at(0).at(0)->rad);
+	Circle cUnit(unit->pos, unitRad);
+	Circle cTarget(target->pos, unitRad);
+	return target->nLiveSoldiers > 0 && (target->pos - unit->pos).norm() < unit->range && FreePath(&cUnit, &cTarget, map, true);
+}
+
 Unit* canShootSomethingFromOrder(Eigen::Vector2d pos, Unit* unit, Player* player, Map* map) {
 	for(auto target : player->units) {
-		double unitRad = std::max((unit->ncols - 1)*unit->xspacing*0.5 + unit->soldiers.at(0).at(0)->rad, (unit->nrows - 1)*unit->xspacing*0.5 + unit->soldiers.at(0).at(0)->rad);
-		Circle cUnit(unit->pos, unitRad);
-		Circle cTarget(target->pos, unitRad);
-		if((target->pos - unit->pos).norm() < unit->range && FreePath(&cUnit, &cTarget, map, true) && target->nLiveSoldiers > 0) {
+		if(canShootTarget(unit, target, map))
 			return target;
-		}
 	}
 	return NULL;
 }
