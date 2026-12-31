@@ -165,7 +165,7 @@ class Soldier : public Circle{
 			charging = true;
 			chargeTimer.reset();
 			noTargetTimer.unset();
-			indivPathTimer.set_max(60);
+			indivPathTimer.set_max(RNG::uniformInt(60, 89));
 			int reloadShift = RNG::uniformInt(-15, 14);
 			ReloadTimer.set_max(std::max(ReloadTimer.get_max() + reloadShift, 1));
 			tans = sin(rangedRad) / cos(rangedRad);

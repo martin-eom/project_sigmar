@@ -5,6 +5,7 @@
 #include <orders.h>
 #include <player.h>
 #include <timer.h>
+#include <rng.h>
 #include <extra_math.h>
 
 #include <iostream>
@@ -47,8 +48,8 @@ public:
 	std::vector<OrderPtr> orders;
 	Eigen::Vector2d vel;
 	bool enemyContact;
-	Timer targetUpdateTimer = Timer(100);
-	Timer rangedTargetUpdateTimer = Timer(120);
+	Timer targetUpdateTimer = Timer(RNG::uniformInt(100, 119));
+	Timer rangedTargetUpdateTimer = Timer(RNG::uniformInt(120, 139));
 	Unit* rangedTarget = NULL;
 	//std::vector<Unit*> targetedBy;
 	
