@@ -44,12 +44,17 @@ public:
 	};
 	MapObject() {type = MAP_NONE;}
 
+	virtual MapObject* clone() = 0;	// exact copy, owned by the caller
+	// a further object made from this one, owned by the caller
+	virtual MapObject* duplicate() {return clone();}
+
 	virtual ~MapObject() = default;
 };
 
 class MapCircle : public MapObject, public Circle {
 public:
 	MapCircle(Eigen::Vector2d pos, double rad) : MapObject(), Circle(pos, rad) {type = MAP_CIRCLE;}
+	MapObject* clone() override {return new MapCircle(*this);}
 	void AutoWaypoints(double rad, Map* map);
 };
 
@@ -57,29 +62,46 @@ class MapWaypoint : public MapCircle {
 public:
 	bool _auto;
 	MapWaypoint(Eigen::Vector2d pos, double rad) : MapCircle(pos, rad) {_auto = false; type = MAP_WAYPOINT;}
+	MapObject* clone() override {return new MapWaypoint(*this);}
+	// placed by hand, so recalculating the automatic waypoints must not delete it
+	MapObject* duplicate() override {
+		MapWaypoint* wp = new MapWaypoint(*this);
+		wp->_auto = false;
+		return wp;
+	}
 };
 
 class MapTriangle : public MapObject, public Triangle {
 public:
 	MapTriangle(double a, double b, double gamma, Eigen::Vector2d pos, Eigen::Matrix2d rot) : MapObject(), Triangle(a, b, gamma, pos, rot) {type = MAP_TRIANGLE;}
+	MapObject* clone() override {return new MapTriangle(*this);}
 	void AutoWaypoints(double rad, Map* map);
 };
 
 class MapRectangle : public MapObject, public Rrectangle {
 public:
 	MapRectangle(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot) : MapObject(), Rrectangle(hl, hw, pos, rot) {type = MAP_RECTANGLE;}
+	MapObject* clone() override {return new MapRectangle(*this);}
 	void AutoWaypoints(double rad, Map* map);
 };
 
 class MapBorder : public MapRectangle {
 public:
 	MapBorder(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot) : MapRectangle(hl, hw, pos, rot) {type = MAP_BORDER;}
+	MapObject* clone() override {return new MapBorder(*this);}
+	// an ordinary obstacle, so switching off the borders must not remove it
+	MapObject* duplicate() override {
+		MapRectangle* rec = new MapRectangle(*this);
+		rec->type = MAP_RECTANGLE;
+		return rec;
+	}
 };
 
 class DeploymentZone : public MapRectangle {
 public:
 	int player_id = 0;
 	DeploymentZone(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot) : MapRectangle(hl, hw, pos, rot) {type = MAP_DEPLOYMENT_ZONE;}
+	MapObject* clone() override {return new DeploymentZone(*this);}
 	DeploymentZone(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot, int player_id) : DeploymentZone(hl, hw, pos, rot) {
 		this->player_id = player_id;
 	}

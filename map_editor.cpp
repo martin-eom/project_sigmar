@@ -361,24 +361,6 @@ int main(int argc, char* argv[1]) {
 				else ctrl->selectedObj = NULL;
 				break;
 			case EDITOR_MOVING:
-				if(ctrl->objToPlace) {
-					switch(ctrl->objToPlace->type) {
-					case MAP_CIRCLE:
-						ctrl->state = EDITOR_PLACING_CIRCLE; break;
-					case MAP_TRIANGLE:
-						ctrl->state = EDITOR_PLACING_TRIANGLE; break;
-					case MAP_RECTANGLE:
-						ctrl->state = EDITOR_PLACING_RECTANGLE; break;
-					case MAP_DEPLOYMENT_ZONE:
-						ctrl->state = EDITOR_PLACING_DP_ZONE; break;
-					case MAP_WAYPOINT:
-						ctrl->state = EDITOR_PLACING_WP; break;
-					default:
-						ctrl->state = EDITOR_SELECTING;
-						ctrl->prevState = 0;
-					}
-				}
-				break;
 			case EDITOR_COPYING:
 				if(ctrl->objToPlace) {
 					switch(ctrl->objToPlace->type) {
@@ -386,6 +368,7 @@ int main(int argc, char* argv[1]) {
 						ctrl->state = EDITOR_PLACING_CIRCLE; break;
 					case MAP_TRIANGLE:
 						ctrl->state = EDITOR_PLACING_TRIANGLE; break;
+					case MAP_BORDER:
 					case MAP_RECTANGLE:
 						ctrl->state = EDITOR_PLACING_RECTANGLE; break;
 					case MAP_DEPLOYMENT_ZONE:
