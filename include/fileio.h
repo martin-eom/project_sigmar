@@ -42,6 +42,7 @@ void readPathInfoFromJSON(json* j, Map* map);
 
 Map::Map(std::string filename) {
 	json j = fromFile(filename);
+	this->filename = filename;
 	width = j["width"];
 	height = j["height"];
 	init();
@@ -338,6 +339,13 @@ SettingsInformation::SettingsInformation(json input) {
 		map_grids.push_back(size);
 	set_custom_omp_num_threads = input["set_custom_omp_num_threads"];
 	custom_omp_num_threads = input["custom_omp_num_threads"];
+	if(input.contains("random_seed") && !input["random_seed"].is_null()) {
+		json seed = input["random_seed"];
+		if(seed.is_number_unsigned() && seed.get<uint64_t>() <= std::numeric_limits<unsigned>::max())
+			random_seed = seed.get<unsigned>();
+		else
+			Log::Write("Ignoring random_seed " + seed.dump() + ": it has to be a whole number from 0 to 4294967295.");
+	}
 	player1_type = Player::playerTypeDict[input["player1_type"]];
 	player2_type = Player::playerTypeDict[input["player2_type"]];
 }

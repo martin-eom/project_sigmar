@@ -110,6 +110,7 @@ public:
 class Map {
 public:
 	static constexpr int optimalTileSize = 31;
+	std::string filename;	// empty if the map wasn't loaded from a file
 	int width;
 	int height;
 	std::vector<grid_container*> grids;

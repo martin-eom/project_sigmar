@@ -1,6 +1,7 @@
 #ifndef INFORMATION
 #define INFORMATION
 
+#include <optional>
 #include <string>
 #include <json.hpp>
 
@@ -128,6 +129,7 @@ public:
 	std::vector<int> map_grids;
 	bool set_custom_omp_num_threads;
 	int custom_omp_num_threads;
+	std::optional<unsigned> random_seed;	// empty: every game is different
 	int player1_type;
 	int player2_type;
 

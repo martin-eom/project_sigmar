@@ -12,6 +12,8 @@
 #include <projectiles.h>
 #include <information.h>
 #include <timing.h>
+#include <rng.h>
+#include <logger.h>
 
 #include <cstdlib>
 #include <map>
@@ -224,6 +226,11 @@ void Model::init() {
 	else
 		omp_set_num_threads(std::max(1, omp_get_max_threads() - 1));
 	std::cout << "Running on " << omp_get_max_threads() << " threads.\n";
+
+	// has to happen before the units are created. The same seed only gives the same game on one thread
+	unsigned seed = settings.random_seed ? *settings.random_seed : std::random_device{}();
+	RNG::seed(seed);
+	Log::Write("New game on " + map->filename + " with random seed " + std::to_string(seed) + " on " + std::to_string(omp_get_max_threads()) + " threads.");
 
 	player1 = new Player(true, settings.player1_type);
 	players.push_back(player1);

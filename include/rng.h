@@ -10,6 +10,10 @@ public:
 		return gen;
 	}
 
+	static void seed(unsigned value) {
+		get().seed(value);
+	}
+
 	static int uniformInt(int min, int max) {
 		std::uniform_int_distribution<int> dist(min, max);
 		return dist(get());
