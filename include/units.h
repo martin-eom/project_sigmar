@@ -332,6 +332,13 @@ Rrectangle UnitRectangle(Unit* unit, int orderID, const std::vector<OrderPtr>& o
 	return Rrectangle(halfWidth, halfDepth, pos, rot);
 }
 
+// Half of the longer side of the formation, up to the outer edge of the soldiers
+double UnitRadius(Unit* unit) {
+	double halfWidth = (unit->ncols - 1) * unit->yspacing * 0.5;
+	double halfDepth = (unit->nrows - 1) * unit->xspacing * 0.5;
+	return std::max(halfWidth, halfDepth) + unit->soldiers.at(0).at(0)->rad;
+}
+
 struct UnitDistance {
 	Unit* unit;
 	double dist;

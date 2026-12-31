@@ -44,7 +44,7 @@ bool orderCollidesWithMapObjects(Eigen::Vector2d pos, Eigen::Matrix2d rot, Map* 
 }
 
 bool canShootTarget(Unit* unit, Unit* target, Map* map) {
-	double unitRad = std::max((unit->ncols - 1)*unit->xspacing*0.5 + unit->soldiers.at(0).at(0)->rad, (unit->nrows - 1)*unit->xspacing*0.5 + unit->soldiers.at(0).at(0)->rad);
+	double unitRad = UnitRadius(unit);
 	Circle cUnit(unit->pos, unitRad);
 	Circle cTarget(target->pos, unitRad);
 	return target->nLiveSoldiers > 0 && (target->pos - unit->pos).norm() < unit->range && FreePath(&cUnit, &cTarget, map, true);
