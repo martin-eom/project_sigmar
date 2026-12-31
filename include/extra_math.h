@@ -250,53 +250,6 @@ void Rrectangle::Reshape(double hl, double hw) {
 
 
 // Collision detection functions
-bool LineLineCollision(Point* p00, Point* p01, Point* p10, Point* p11) {
-	//Bezier parameters
-	/*double t_numerator = (p00->pos.coeff(0) - p10->pos.coeff(0))*(p10->pos.coeff(1) - p11->pos.coeff(1))
-						- (p00->pos.coeff(1) - p10->pos.coeff(1))*(p10->pos.coeff(0) - p11->pos.coeff(0));
-	double t_denominator = (p00->pos.coeff(0) - p01->pos.coeff(0))*(p10->pos.coeff(1) - p11->pos.coeff(1))
-						- (p00->pos.coeff(1) - p01->pos.coeff(1))*(p10->pos.coeff(0) - p11->pos.coeff(0));
-	double u_numerator = (p00->pos.coeff(0) - p10->pos.coeff(0))*(p00->pos.coeff(1) - p01->pos.coeff(1))
-						- (p00->pos.coeff(1) - p10->pos.coeff(1))*(p00->pos.coeff(0) - p01->pos.coeff(0));
-	double u_denominator = (p00->pos.coeff(0) - p01->pos.coeff(0))*(p10->pos.coeff(1) - p11->pos.coeff(1))
-						- (p00->pos.coeff(1) - p01->pos.coeff(1))*(p10->pos.coeff(0) - p11->pos.coeff(0));
-	bool t_intersect = false;
-	bool u_intersect = false;
-	if((t_numerator < 0 && t_denominator < 0) || (0 <= t_numerator && 0 <= t_denominator)) {
-		if(std::abs(t_denominator) >= std::abs(t_numerator)) t_intersect = true;
-	}
-	if((u_numerator < 0 && u_denominator < 0) || (0 <= u_numerator && 0 <= u_denominator)) {
-		if(std::abs(u_denominator) >= std::abs(u_numerator)) u_intersect = true;
-	}
-	return t_intersect && u_intersect;*/
-	Eigen::Vector2d p2 = p01->pos - p00->pos;
-	Eigen::Vector2d p3 = p10->pos - p00->pos;
-	Eigen::Vector2d p4 = p11->pos - p00->pos;
-	Eigen::Matrix2d rot = Rotation(-Angle(p2.coeff(1) / p2.norm(), p2.coeff(0) / p2.norm()));
-	p2 = rot * p2;
-	p3 = rot * p3;
-	p4 = rot * p4;
-	if(p3.coeff(1) == p4.coeff(1)) {
-		if(p3.coeff(1) == 0) {
-			if(std::min(p3.coeff(0), p4.coeff(0)) <= 0 && 
-				0 <= std::max(p3.coeff(0), p4.coeff(0)))
-				return true;
-			else if(std::min(p3.coeff(0), p4.coeff(0)) <= p2.coeff(0) && 
-				p2.coeff(0) <= std::max(p3.coeff(0), p4.coeff(0)))
-				return true;
-			else return false;
-		}
-		else return false;
-	}
-	double xIntersect = p3.coeff(0);
-	if(p3.coeff(0) != p4.coeff(0)) {
-		xIntersect -= p3.coeff(1) * (p4.coeff(0) - p3.coeff(0)) / (p4.coeff(1) - p3.coeff(1));
-	}
-	return xIntersect >= 0 && xIntersect <= p2.coeff(0)
-		&& xIntersect >= std::min(p3.coeff(0),p4.coeff(0))
-		&& xIntersect <= std::max(p3.coeff(0), p4.coeff(0));
-}
-
 bool LineCircleCollision(Point* l1, Point* l2, Circle* circ) {
 	Eigen::Matrix2d rot;
 	Eigen::Vector2d l = l2->pos - l1->pos;
@@ -335,27 +288,6 @@ bool PointRectangleCollision(Point* p, Rrectangle* rec) {
 		&& -rec->hl <= rotPos.coeff(1) && rotPos.coeff(1) <= rec->hl;*/
 }
 
-bool LinePolygonCollision(Point* l1, Point* l2, Ppolygon* pol) {
-	if(PointPolygonCollision(l1, pol)) return true;
-	if(PointPolygonCollision(l2, pol)) return true;
-	for(int nCorner = 0; nCorner < pol->corners.size() * 0.5; nCorner++) {
-		if(LineLineCollision(l1, l2,
-			&pol->corners.at(nCorner), &pol->corners.at((nCorner + pol->corners.size()/2)%pol->corners.size())))
-			return true;
-	}
-	return false;
-}
-
-bool LineRectangleCollison(Point* l1, Point* l2, Rrectangle* rec) {
-	// either one of the points is in the rectangle
-	if(PointPolygonCollision(l1, rec)) return true;
-	if(PointPolygonCollision(l2, rec)) return true;
-	// check one diagonal from every point for crossing the line
-	if(LineLineCollision(l1, l2, &rec->corners.at(0), &rec->corners.at(2))) return true;
-	if(LineLineCollision(l1, l2, &rec->corners.at(1), &rec->corners.at(3))) return true;
-	return false;
-}
-
 bool CirclePolygonCollision(Circle* circ, Ppolygon* pol) {
 	// Either circle center is in polygon
 	if(PointPolygonCollision(circ, pol)) {
@@ -373,35 +305,29 @@ bool CircleRectangleCollision(Circle* circle, Rrectangle* rec) {
 	return CirclePolygonCollision(circle, rec);
 }
 
-bool PolygonPolygonCollision(Ppolygon* pol1, Ppolygon* pol2) {
-	for(auto& corner : pol1->corners) {
-		if(PointPolygonCollision(&corner, pol2)) return true;
-	}
-	for(auto& corner : pol2->corners) {
-		if(PointPolygonCollision(&corner, pol1)) return true;
-	}
-	// check one diagonal connected to each corner
-	for(int nCorner1 = 0; nCorner1 < pol1->corners.size() * 0.5; nCorner1++) {
-		for(int nCorner2 = 0; nCorner2 < pol2->corners.size(); nCorner2++) {
-			if(LineLineCollision(
-				&pol1->corners.at(nCorner1), &pol1->corners.at((nCorner1 + pol1->corners.size()/2)%pol1->corners.size()),
-				&pol2->corners.at(nCorner2), &pol2->corners.at((nCorner2+1)%pol2->corners.size())
-				))
-				return true;
-		}
-	}
-	// or check every edge with every edge of the other polygon (more expensive)
-	/*for(int nCorner1 = 0; nCorner1 < pol1->corners.size(); nCorner1++) {
-		for(int nCorner2 = 0; nCorner2 < pol2->corners.size(); nCorner2++) {
-			if(LineLineCollision(
-			pol1->corners.at(nCorner1), pol1->corners.at((nCorner1 + 1)%pol1->corners.size()),
-			pol2->corners.at(nCorner2), pol2->corners.at((nCorner2 + 1)%pol2->corners.size())
-			)) {
-				return true;
+// Checks whether an edge of pol1 has all of pol2 on its outer side.
+bool SeparatedByEdge(Ppolygon* pol1, Ppolygon* pol2) {
+	for(int nCorner = 0; nCorner < pol1->corners.size(); nCorner++) {
+		Eigen::Vector2d& start = pol1->corners.at(nCorner).pos;
+		Eigen::Vector2d edge = pol1->corners.at((nCorner+1)%pol1->corners.size()).pos - start;
+		bool separated = true;
+		for(auto& corner : pol2->corners) {
+			// Corners run clockwise, so the outer side is where the cross product is positive.
+			// A path of length 0 has NaN corners: written this way round, it never collides.
+			Eigen::Vector2d diff = corner.pos - start;
+			if(edge.coeff(0)*diff.coeff(1) - edge.coeff(1)*diff.coeff(0) <= 0) {
+				separated = false;
+				break;
 			}
 		}
-	}*/
+		if(separated) return true;
+	}
 	return false;
+}
+
+// Convex polygons are apart exactly when an edge of one of them separates them. Touching counts as a collision.
+bool PolygonPolygonCollision(Ppolygon* pol1, Ppolygon* pol2) {
+	return !SeparatedByEdge(pol1, pol2) && !SeparatedByEdge(pol2, pol1);
 }
 
 bool RectangleRectangleCollision(Rrectangle* rec1, Rrectangle* rec2) {
