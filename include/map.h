@@ -114,6 +114,7 @@ public:
 	std::vector<Soldier*> p2Soldiers;
 	std::vector<MapObject*> mapObjects;
 	std::vector<Projectile*> projectiles;
+	// each pair of neighbouring tiles is listed once in neighbours, and the other way round in redundantNeighbours
 	std::vector<std::vector<gridpiece*>> neighbours;
 	std::vector<std::vector<gridpiece*>> redundantNeighbours;
 	Rrectangle* rec;
@@ -152,16 +153,11 @@ public:
 	bool Borders();
 	void toggelBorders();
 	void initGrids(std::vector<int> tilesizes);
-	std::string neighbourFileStr();
-	bool searchNeighbourFile(std::string filename);
-	void readNeighbourFile(std::string filename);
-	void writeNeighbourFile(std::string filename);
 	void setAllNeighbours();
 	grid_container* getGrid(int tilesize);
 
 private:
 	void setNeighbours(grid_container* grid, int n_grid);
-	void setRedundantNeighbours(grid_container* grid, int n_grid);
 	void createBorders();
 	void init();
 		
@@ -218,35 +214,18 @@ grid_container* Map::getGrid(int tilesize) {
 }
 
 void Map::setNeighbours(grid_container* grid, int n_grid) {
-	for(int i = 0; i < grid->nrows - 1; i++) {
-		for(int j = 0; j < grid->ncols - 1; j++) {
-			grid->grid.at(i).at(j)->neighbours[n_grid].push_back(grid->grid.at(i+1).at(j));
-			grid->grid.at(i).at(j)->neighbours[n_grid].push_back(grid->grid.at(i).at(j+1));
-			grid->grid.at(i).at(j)->neighbours[n_grid].push_back(grid->grid.at(i+1).at(j+1));
-			if(i == 0) {
-				grid->grid.at(grid->nrows-1).at(j)->neighbours[n_grid].push_back(grid->grid.at(grid->nrows-1).at(j+1));
+	const int offsets[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};	// row, column
+	for(auto row: grid->grid) {
+		for(auto tile: row) {
+			for(auto offset: offsets) {
+				int i = tile->nrow + offset[0];
+				int j = tile->ncol + offset[1];
+				if(i < grid->nrows && j >= 0 && j < grid->ncols) {
+					gridpiece* neighbour = grid->grid.at(i).at(j);
+					tile->neighbours.at(n_grid).push_back(neighbour);
+					neighbour->redundantNeighbours.at(n_grid).push_back(tile);
+				}
 			}
-			if(j > 0) {
-				grid->grid.at(i).at(j)->neighbours[n_grid].push_back(grid->grid.at(i+1).at(j-1));
-			}
-		}
-		grid->grid.at(i).at(grid->ncols-1)->neighbours[n_grid].push_back(grid->grid.at(i+1).at(grid->ncols-1));
-	}	
-}
-
-void Map::setRedundantNeighbours(grid_container* grid, int n_grid) {
-	for(int i = 1; i < grid->nrows; i++) {
-		for(int j = 1; j < grid->ncols; j++) {
-			if(i+1 < grid->nrows && j-1 > 0)
-				grid->grid.at(i).at(j)->redundantNeighbours[n_grid].push_back(grid->grid.at(i+1).at(j-1));
-			//if(j-1 > 0)
-			//	grid->grid.at(i).at(j)->redundantNeighbours2[n_grid].push_back(grid->grid.at(i).at(j-1));
-			if(i-1 > 0 && j-1 > 0)
-				grid->grid.at(i).at(j)->redundantNeighbours[n_grid].push_back(grid->grid.at(i-1).at(j-1));
-			if(i-1 > 0)
-				grid->grid.at(i).at(j)->redundantNeighbours[n_grid].push_back(grid->grid.at(i-1).at(j));
-			if(i-1 > 0 && j+1 < grid->ncols)
-				grid->grid.at(i).at(j)->redundantNeighbours[n_grid].push_back(grid->grid.at(i-1).at(j+1));
 		}
 	}
 }
@@ -260,7 +239,6 @@ void Map::setAllNeighbours() {
 			std::cout << "grid sizes: " << (*it)->tilesize << " " << (*it2)->tilesize << "\n";
 			if(it == it2) {
 				setNeighbours(*it, it - grids.begin());
-				setRedundantNeighbours(*it, it - grids.begin());
 			}
 			else {
 				double hw = ((*it2)->tilesize + 2*(*it)->tilesize) * 0.5;

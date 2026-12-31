@@ -207,21 +207,7 @@ void Model::init() {
 	}
 	std::cout << "\n--------------\n";
 	map->UpdateGridsWithMapObjects();
-	std::string neighbourFileString = map->neighbourFileStr();
-	if(map->searchNeighbourFile(neighbourFileString)) {
-		std::cout << "Found neighbour-mapping file for this configuration of map size and grid sizes.\n";
-		std::cout << "Reading neighbour map from " << neighbourFileString << "\n";
-		map->readNeighbourFile(neighbourFileString);
-		std::cout << "Done.\n";
-	}
-	else {
-		std::cout << "No neighbour-mapping file found for this configuration of map size and grid sizes.\n";
-		std::cout << "Creating neighbour map...\n";
-		map->setAllNeighbours();
-		std::cout << "Writing neighbour map to file " << neighbourFileString << "\n";
-		map->writeNeighbourFile(neighbourFileString);
-		std::cout << "Done.\n";
-	}
+	map->setAllNeighbours();
 	// not omp_get_max_threads(): that returns what the previous game has set
 	int maxThreads = std::max(1, omp_get_num_procs() - 1);
 	if(settings.set_custom_omp_num_threads)
