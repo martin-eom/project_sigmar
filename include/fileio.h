@@ -10,6 +10,7 @@
 #include <json.hpp>
 #include <iostream>
 #include <fstream>
+#include <limits>
 #include <list>
 #include <algorithm>
 #include <random>
@@ -191,7 +192,10 @@ void readPathInfoFromJSON(json* j, Map* map) {
 			for(auto jrow : (*j)["wp_dist"]) {
 				map->wp_path_dist.push_back(std::vector<float>());
 				for(auto entry : jrow) {
-					map->wp_path_dist.at(map->wp_path_dist.size()-1).push_back(entry);
+					// JSON has no infinity: the distance between waypoints without a route is saved as null
+					float dist = std::numeric_limits<float>::infinity();
+					if(!entry.is_null()) dist = entry;
+					map->wp_path_dist.at(map->wp_path_dist.size()-1).push_back(dist);
 				}
 			}
 			for(auto jrow : (*j)["wp_next"]) {
