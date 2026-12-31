@@ -5,6 +5,7 @@
 #include <debug.h>
 #include <information.h>
 #include <orders.h>
+#include <rng.h>
 //#include <projectiles.h>
 
 #ifndef _USE_MATH_DEFINES
@@ -164,8 +165,8 @@ class Soldier : public Circle{
 			charging = true;
 			chargeTimer.reset();
 			noTargetTimer.unset();
-			indivPathTimer.set_max(int((2 + rand()/RAND_MAX)*30));
-			int reloadShift = rand()%30 - 15;
+			indivPathTimer.set_max(60);
+			int reloadShift = RNG::uniformInt(-15, 14);
 			ReloadTimer.set_max(std::max(ReloadTimer.get_max() + reloadShift, 1));
 			tans = sin(rangedRad) / cos(rangedRad);
 

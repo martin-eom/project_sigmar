@@ -3,6 +3,7 @@
 
 #include <model.h>
 #include <simple_ai.h>
+#include <rng.h>
 
 void Model::CreateSimpleAI(Player* player) {
 	simpleAIs.push_back(new SimpleAI(player, this, this->em));
@@ -162,7 +163,7 @@ void Model::ProjectileHitResolution() {
 			for(auto soldier : projectile->targets) {
 				double hitChance = settings.ranged_base_attack - 0.01*soldier->rangedDefense;
 				hitChance = std::min(std::max(settings.min_hit_chance, hitChance), settings.max_hit_chance);
-				if(std::rand()/double(RAND_MAX) < hitChance) {
+				if(RNG::uniformDouble(0, 1) < hitChance) {
 					double dmg = projectile->damage;
 					dmg = dmg * (0.01*projectile->armorPiercing + (1 - 0.01*projectile->armorPiercing) * (1 - 0.01*soldier->armor));
 					damages.push(DamageTick(soldier, dmg));

@@ -4,6 +4,7 @@
 #include <units.h>
 #include <pathfinding.h>
 #include <model.h>
+#include <rng.h>
 
 void Soldier::ChooseMeleeTargetsByRangeAndCone(std::vector<SoldierNeighbourContainer>* targets, std::vector<SoldierNeighbourContainer>* notInCone) {
 	bool newTarget = false;
@@ -39,7 +40,7 @@ void Soldier::FindTargetIfNoneInRange(Order* o) {
 		if(meleeAOE && unit->maxSoldiers == 1) {
 			double maxDist = 0;
 			for(int i = 0; i < 8; i++) {
-				Soldier* current = o->target->liveSoldiers.at(rand()%o->target->liveSoldiers.size());
+				Soldier* current = o->target->liveSoldiers.at(RNG::uniformInt(0, o->target->liveSoldiers.size() - 1));
 				double dist = (current->pos - pos).norm();
 				if(dist > maxDist) {
 					target = current;
@@ -51,7 +52,7 @@ void Soldier::FindTargetIfNoneInRange(Order* o) {
 		else {
 			double minDist = std::numeric_limits<double>::infinity();
 			for(int i = 0; i < 10; i++) {
-				Soldier* current = o->target->liveSoldiers.at(rand()%o->target->liveSoldiers.size());
+				Soldier* current = o->target->liveSoldiers.at(RNG::uniformInt(0, o->target->liveSoldiers.size() - 1));
 				double dist = (current->pos - pos).norm();
 				if(dist < minDist) {
 					target = current;
@@ -121,7 +122,7 @@ void Soldier::ResolveAttacks(Model* model, std::vector<SoldierNeighbourContainer
 				+ model->settings.anti_infantry_attack_bonus*(antiInfantry && target->infantry) 
 				+ model->settings.anti_large_attack_bonus*(antiLarge && target->large);
 			hitChance = std::min(std::max(model->settings.min_hit_chance, hitChance), model->settings.max_hit_chance);
-			if(std::rand()/double(RAND_MAX) < hitChance) {
+			if(RNG::uniformDouble(0, 1) < hitChance) {
 				double dmg = meleeDamage;
 				// melee damage function
 				dmg = dmg * (1 + 0.3*(antiInfantry && target->infantry) + 0.3*(antiLarge && target->large));
@@ -149,7 +150,7 @@ void Soldier::GetValidTargetRangedTarget() {
 	// pick frontal target in correct unit
 	else if(!rangedTarget) {
 		if(unit->rangedTarget->nLiveSoldiers > 0) {
-			Soldier* target = unit->rangedTarget->liveSoldiers.at(rand()%unit->rangedTarget->liveSoldiers.size());
+			Soldier* target = unit->rangedTarget->liveSoldiers.at(RNG::uniformInt(0, unit->rangedTarget->liveSoldiers.size() - 1));
 			if(target->currentOrder == unit->rangedTarget->currentOrder) {
 				rangedTarget = target;
 			}
@@ -234,27 +235,17 @@ bool Soldier::CanReload() {
 
 void Soldier::IndivPathProgression(Map* map) {//, double* time1, double* time2, double* timePass1) {
 	indivPathTimer.decrement();
-	auto start = std::chrono::system_clock::now();
-	auto end = std::chrono::system_clock::now();
 	bool condition;
 	if(indivPathTimer.done()) {
 		Circle c1(pos, rad);
 		Circle c2(NoIPFPosTarget(this), rad);
 		if(indivPath.empty()) {
-			start = std::chrono::system_clock::now();
 			condition = FreePath(&c1, &c2, map, false); // set the last one to true
-			end = std::chrono::system_clock::now();
-			//if(time1)
-			//	*time1 += std::chrono::duration<double>(end - start).count();
 			if(!condition) {
 				//do indiv pathfinding
-				//start = std::chrono::system_clock::now();
 				//std::cout << "Soldier::IndivPathProgression findPath 1 start...\n";
 				indivPath = findPath(&c2, &c1, map);
 				//std::cout << "Soldier::IndivPathProgression findPath 1 done.\n";
-				//end = std::chrono::system_clock::now();
-				//if(time2)
-				//	*time2 += std::chrono::duration<double>(end - start).count();
 			}
 		}
 		else {
@@ -263,19 +254,11 @@ void Soldier::IndivPathProgression(Map* map) {//, double* time1, double* time2, 
 			}
 			else {
 				Circle c3(indivPath.at(0), rad);
-				start = std::chrono::system_clock::now();
 				condition = FreePath(&c1, &c3, map);
-				end = std::chrono::system_clock::now();
-				//if(time1)
-				//	*time1 += std::chrono::duration<double>(end - start).count();
 				if(condition) {
 					if(indivPath.size() > 1) {
 						Circle c4(indivPath.at(1), rad);
-						start = std::chrono::system_clock::now();
 						condition = FreePath(&c1, &c4, map);
-						end = std::chrono::system_clock::now();
-						//if(time1)
-						//	*time1 += std::chrono::duration<double>(end - start).count();
 						if(condition)
 							std::erase(indivPath, indivPath.at(0));
 					}
@@ -286,13 +269,9 @@ void Soldier::IndivPathProgression(Map* map) {//, double* time1, double* time2, 
 				}
 				else {
 					//redo indiv pathfinding
-					start = std::chrono::system_clock::now();
 					//std::cout << "Soldier::IndivPathProgression findPath 2 start...\n";
 					indivPath = findPath(&c2, &c1, map);
 					//std::cout << "Soldier::IndivPathProgression findPath 2 done.\n";
-					end = std::chrono::system_clock::now();
-					//if(time2)
-					//	*time2 += std::chrono::duration<double>(end - start).count();
 				}
 			}
 		}

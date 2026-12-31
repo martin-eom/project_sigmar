@@ -8,6 +8,7 @@
 #include <orders.h>
 #include <map.h>
 #include <player.h>
+#include <rng.h>
 
 #ifndef _USE_MATH_DEFINES
 #define _USE_MATH_DEFINES
@@ -642,8 +643,8 @@ Displacement ShotAngle(Eigen::Vector2d r_target_rel, Eigen::Vector2d v_target, d
 	Eigen::Vector2d miss;
 	miss << 1., 1.;
 	while(miss.norm() > 1) {
-		double randx = 2*(static_cast<float>(rand()) / static_cast<float>(RAND_MAX)) - 0.5;
-		double randy = 2*(static_cast<float>(rand()) / static_cast<float>(RAND_MAX)) - 0.5;
+		double randx = 2*RNG::uniformDouble(0, 1) - 0.5;
+		double randy = 2*RNG::uniformDouble(0, 1) - 0.5;
 		miss << randx, randy;
 	}
 	r_target_new += re * miss;

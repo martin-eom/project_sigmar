@@ -6,6 +6,7 @@
 #include <view.h>
 #include <information.h>
 #include <simple_ai.h>
+#include <rng.h>
 
 #include <json.hpp>
 #include <iostream>
@@ -385,9 +386,7 @@ void Model::LoadArmyLists(std::string filename) {
 	}
 	std::sort(units.begin(), units.end(), UnitSorter());
 	std::reverse(units.begin(), units.end());
-	unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
-	auto rng = std::default_random_engine(seed);
-	std::ranges::shuffle(soldiers,  rng);
+	std::ranges::shuffle(soldiers, RNG::get());
 	for(auto ai : simpleAIs) {
 		ai->InitTargets();
 	}

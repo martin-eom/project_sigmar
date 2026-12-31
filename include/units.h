@@ -47,8 +47,8 @@ public:
 	std::vector<OrderPtr> orders;
 	Eigen::Vector2d vel;
 	bool enemyContact;
-	Timer targetUpdateTimer = Timer(int(100 + (rand()/RAND_MAX)*20));
-	Timer rangedTargetUpdateTimer = Timer(int(120 + (rand()/RAND_MAX)*20));
+	Timer targetUpdateTimer = Timer(100);
+	Timer rangedTargetUpdateTimer = Timer(120);
 	Unit* rangedTarget = NULL;
 	//std::vector<Unit*> targetedBy;
 	
