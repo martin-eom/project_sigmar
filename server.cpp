@@ -21,9 +21,7 @@ SDL_Renderer* renderer = NULL;
 Uint32 CURRENT_TICK;
 Uint32 T_OF_NEXT_TICK;
 Uint32 T_OF_NEXT_FPS_UPDATE;
-Uint32 T_OF_NEXT_REFORM;
 int TICKS_SINCE_LAST_FPS_UPDATE;
-int TICKS_SINCE_LAST_REFORM;
 int SCREEN_WIDTH = 1250;
 int SCREEN_HEIGHT = 750;
 
@@ -126,8 +124,6 @@ int main(int argc, char* argv[1]) {
 	T_OF_NEXT_TICK = CURRENT_TICK + em->dt * 1000;
 	T_OF_NEXT_FPS_UPDATE = CURRENT_TICK + 2000;
 	TICKS_SINCE_LAST_FPS_UPDATE = 0;
-	T_OF_NEXT_REFORM = CURRENT_TICK + 2000;
-	TICKS_SINCE_LAST_REFORM = 0;
 	while (!quit) {
  		while (SDL_PollEvent(&e)) {
 			if(e.type == SDL_QUIT) {
@@ -150,12 +146,6 @@ int main(int argc, char* argv[1]) {
 			std::cout << 0.5 * TICKS_SINCE_LAST_FPS_UPDATE << " fps\n";
 			TICKS_SINCE_LAST_FPS_UPDATE = 0;
 			T_OF_NEXT_FPS_UPDATE += 2000;
-		}
-		if (CURRENT_TICK >= T_OF_NEXT_REFORM) {
-			ReformEvent ev;
-			em->Post(&ev);
-			TICKS_SINCE_LAST_REFORM = 0;
-			T_OF_NEXT_REFORM += 5003;
 		}
 		Event* ev = NULL;
 		switch(ctrl->state()) {

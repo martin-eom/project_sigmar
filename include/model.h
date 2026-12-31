@@ -64,6 +64,7 @@ class Model : public Listener{
 		std::string result;
 
 		int nticks = 0;
+		int ticksSinceReform = 0;
 		//double time_check_game_over = 0;
 		//double time_placing_units = 0;
 		//double time_collision_scrying = 0;
@@ -575,6 +576,14 @@ void Model::TickResponse() {
 		DamageResolution();
 		ProjectileCleanup();
 		map->Cleangrid();	// do it later and use it for target detection? yes
+
+		// units reform every 5 seconds of game time
+		ticksSinceReform++;
+		if(ticksSinceReform >= 5*em->fps) {
+			ticksSinceReform = 0;
+			ReformEvent re;
+			em->Post(&re);
+		}
 		break;}
 	}
 
