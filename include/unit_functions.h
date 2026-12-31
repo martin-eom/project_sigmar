@@ -147,7 +147,7 @@ void Unit::MoveTarget() {
 
 void Unit::NextOrderPathfinding(Order* oldOrder, Order* newOrder, Map* map) {
 	std::vector<OrderPtr> newOrders;
-	double rad = ncols*(yspacing - 1);
+	double rad = UnitRadius(this);
 	MapWaypoint w1(newOrder->pos, rad);
 	MapWaypoint w2(oldOrder->pos, rad);
 	Eigen::Matrix2d Rot;
@@ -223,7 +223,7 @@ void Unit::UpdateTargetPath(Map* map, EventManager* em) {
 		}
 		else {
 			//redo pathfinding to target here!
-			double rad = ncols * (yspacing - 1);
+			double rad = UnitRadius(this);
 			Unit* target = orders.at(currentOrder)->target;
 			Circle w1(pos, rad);
 			Circle w2(target->pos, rad);
