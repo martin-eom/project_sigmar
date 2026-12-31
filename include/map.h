@@ -44,12 +44,17 @@ public:
 	};
 	MapObject() {type = MAP_NONE;}
 
+	virtual MapObject* clone() = 0;	// exact copy, owned by the caller
+	// a further object made from this one, owned by the caller
+	virtual MapObject* duplicate() {return clone();}
+
 	virtual ~MapObject() = default;
 };
 
 class MapCircle : public MapObject, public Circle {
 public:
 	MapCircle(Eigen::Vector2d pos, double rad) : MapObject(), Circle(pos, rad) {type = MAP_CIRCLE;}
+	MapObject* clone() override {return new MapCircle(*this);}
 	void AutoWaypoints(double rad, Map* map);
 };
 
@@ -57,29 +62,46 @@ class MapWaypoint : public MapCircle {
 public:
 	bool _auto;
 	MapWaypoint(Eigen::Vector2d pos, double rad) : MapCircle(pos, rad) {_auto = false; type = MAP_WAYPOINT;}
+	MapObject* clone() override {return new MapWaypoint(*this);}
+	// placed by hand, so recalculating the automatic waypoints must not delete it
+	MapObject* duplicate() override {
+		MapWaypoint* wp = new MapWaypoint(*this);
+		wp->_auto = false;
+		return wp;
+	}
 };
 
 class MapTriangle : public MapObject, public Triangle {
 public:
 	MapTriangle(double a, double b, double gamma, Eigen::Vector2d pos, Eigen::Matrix2d rot) : MapObject(), Triangle(a, b, gamma, pos, rot) {type = MAP_TRIANGLE;}
+	MapObject* clone() override {return new MapTriangle(*this);}
 	void AutoWaypoints(double rad, Map* map);
 };
 
 class MapRectangle : public MapObject, public Rrectangle {
 public:
 	MapRectangle(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot) : MapObject(), Rrectangle(hl, hw, pos, rot) {type = MAP_RECTANGLE;}
+	MapObject* clone() override {return new MapRectangle(*this);}
 	void AutoWaypoints(double rad, Map* map);
 };
 
 class MapBorder : public MapRectangle {
 public:
 	MapBorder(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot) : MapRectangle(hl, hw, pos, rot) {type = MAP_BORDER;}
+	MapObject* clone() override {return new MapBorder(*this);}
+	// an ordinary obstacle, so switching off the borders must not remove it
+	MapObject* duplicate() override {
+		MapRectangle* rec = new MapRectangle(*this);
+		rec->type = MAP_RECTANGLE;
+		return rec;
+	}
 };
 
 class DeploymentZone : public MapRectangle {
 public:
 	int player_id = 0;
 	DeploymentZone(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot) : MapRectangle(hl, hw, pos, rot) {type = MAP_DEPLOYMENT_ZONE;}
+	MapObject* clone() override {return new DeploymentZone(*this);}
 	DeploymentZone(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot, int player_id) : DeploymentZone(hl, hw, pos, rot) {
 		this->player_id = player_id;
 	}
@@ -92,6 +114,7 @@ public:
 	std::vector<Soldier*> p2Soldiers;
 	std::vector<MapObject*> mapObjects;
 	std::vector<Projectile*> projectiles;
+	// each pair of neighbouring tiles is listed once in neighbours, and the other way round in redundantNeighbours
 	std::vector<std::vector<gridpiece*>> neighbours;
 	std::vector<std::vector<gridpiece*>> redundantNeighbours;
 	Rrectangle* rec;
@@ -130,16 +153,11 @@ public:
 	bool Borders();
 	void toggelBorders();
 	void initGrids(std::vector<int> tilesizes);
-	std::string neighbourFileStr();
-	bool searchNeighbourFile(std::string filename);
-	void readNeighbourFile(std::string filename);
-	void writeNeighbourFile(std::string filename);
 	void setAllNeighbours();
 	grid_container* getGrid(int tilesize);
 
 private:
 	void setNeighbours(grid_container* grid, int n_grid);
-	void setRedundantNeighbours(grid_container* grid, int n_grid);
 	void createBorders();
 	void init();
 		
@@ -196,35 +214,18 @@ grid_container* Map::getGrid(int tilesize) {
 }
 
 void Map::setNeighbours(grid_container* grid, int n_grid) {
-	for(int i = 0; i < grid->nrows - 1; i++) {
-		for(int j = 0; j < grid->ncols - 1; j++) {
-			grid->grid.at(i).at(j)->neighbours[n_grid].push_back(grid->grid.at(i+1).at(j));
-			grid->grid.at(i).at(j)->neighbours[n_grid].push_back(grid->grid.at(i).at(j+1));
-			grid->grid.at(i).at(j)->neighbours[n_grid].push_back(grid->grid.at(i+1).at(j+1));
-			if(i == 0) {
-				grid->grid.at(grid->nrows-1).at(j)->neighbours[n_grid].push_back(grid->grid.at(grid->nrows-1).at(j+1));
+	const int offsets[4][2] = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};	// row, column
+	for(auto row: grid->grid) {
+		for(auto tile: row) {
+			for(auto offset: offsets) {
+				int i = tile->nrow + offset[0];
+				int j = tile->ncol + offset[1];
+				if(i < grid->nrows && j >= 0 && j < grid->ncols) {
+					gridpiece* neighbour = grid->grid.at(i).at(j);
+					tile->neighbours.at(n_grid).push_back(neighbour);
+					neighbour->redundantNeighbours.at(n_grid).push_back(tile);
+				}
 			}
-			if(j > 0) {
-				grid->grid.at(i).at(j)->neighbours[n_grid].push_back(grid->grid.at(i+1).at(j-1));
-			}
-		}
-		grid->grid.at(i).at(grid->ncols-1)->neighbours[n_grid].push_back(grid->grid.at(i+1).at(grid->ncols-1));
-	}	
-}
-
-void Map::setRedundantNeighbours(grid_container* grid, int n_grid) {
-	for(int i = 1; i < grid->nrows; i++) {
-		for(int j = 1; j < grid->ncols; j++) {
-			if(i+1 < grid->nrows && j-1 > 0)
-				grid->grid.at(i).at(j)->redundantNeighbours[n_grid].push_back(grid->grid.at(i+1).at(j-1));
-			//if(j-1 > 0)
-			//	grid->grid.at(i).at(j)->redundantNeighbours2[n_grid].push_back(grid->grid.at(i).at(j-1));
-			if(i-1 > 0 && j-1 > 0)
-				grid->grid.at(i).at(j)->redundantNeighbours[n_grid].push_back(grid->grid.at(i-1).at(j-1));
-			if(i-1 > 0)
-				grid->grid.at(i).at(j)->redundantNeighbours[n_grid].push_back(grid->grid.at(i-1).at(j));
-			if(i-1 > 0 && j+1 < grid->ncols)
-				grid->grid.at(i).at(j)->redundantNeighbours[n_grid].push_back(grid->grid.at(i-1).at(j+1));
 		}
 	}
 }
@@ -238,7 +239,6 @@ void Map::setAllNeighbours() {
 			std::cout << "grid sizes: " << (*it)->tilesize << " " << (*it2)->tilesize << "\n";
 			if(it == it2) {
 				setNeighbours(*it, it - grids.begin());
-				setRedundantNeighbours(*it, it - grids.begin());
 			}
 			else {
 				double hw = ((*it2)->tilesize + 2*(*it)->tilesize) * 0.5;
