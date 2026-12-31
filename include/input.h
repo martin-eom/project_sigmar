@@ -881,29 +881,7 @@ void MapEditorController::handleKeyUpEvent(SDL_Event e, GeneralView* view) {
 				break;
 			case EDITOR_SELECTING:
 				if(selectedObj) {
-					switch(selectedObj->type) {
-					case MAP_CIRCLE: {
-						MapCircle* ref = dynamic_cast<MapCircle*>(selectedObj);
-						objToPlace = new MapCircle(ref->pos, ref->rad);
-						}break;
-					case MAP_TRIANGLE: {
-						MapTriangle* ref = dynamic_cast<MapTriangle*>(selectedObj);
-						objToPlace = new MapTriangle(ref->a, ref->b, ref->gamma, ref->pos, ref->rot);
-						}break;
-					case MAP_BORDER:
-					case MAP_RECTANGLE: {
-						MapRectangle* ref = dynamic_cast<MapRectangle*>(selectedObj);
-						objToPlace = new MapRectangle(ref->hl, ref->hw, ref->pos, ref->rot);
-						}break;
-					case MAP_DEPLOYMENT_ZONE: {
-						DeploymentZone* ref = dynamic_cast<DeploymentZone*>(selectedObj);
-						objToPlace = new DeploymentZone(ref->hl, ref->hw, ref->pos, ref->rot, ref->player_id);
-						}break;
-					case MAP_WAYPOINT: {
-						MapWaypoint* ref = dynamic_cast<MapWaypoint*>(selectedObj);
-						objToPlace = new MapWaypoint(ref->pos, ref->rad);
-						}break;
-					}
+					objToPlace = selectedObj->duplicate();
 					state = EDITOR_COPYING;
 					prevState = EDITOR_COPYING;
 				}
@@ -983,29 +961,7 @@ void MapEditorController::handleKeyUpEvent(SDL_Event e, GeneralView* view) {
 			switch(state) {
 			case EDITOR_SELECTING:
 				if(selectedObj) {
-					switch(selectedObj->type) {
-					case MAP_CIRCLE: {
-						MapCircle* ref = dynamic_cast<MapCircle*>(selectedObj);
-						objToPlace = new MapCircle(ref->pos, ref->rad);
-						}break;
-					case MAP_TRIANGLE: {
-						MapTriangle* ref = dynamic_cast<MapTriangle*>(selectedObj);
-						objToPlace = new MapTriangle(ref->a, ref->b, ref->gamma, ref->pos, ref->rot);
-						}break;
-					case MAP_BORDER:
-					case MAP_RECTANGLE: {
-						MapRectangle* ref = dynamic_cast<MapRectangle*>(selectedObj);
-						objToPlace = new MapRectangle(ref->hl, ref->hw, ref->pos, ref->rot);
-						}break;
-					case MAP_DEPLOYMENT_ZONE: {
-						DeploymentZone* ref = dynamic_cast<DeploymentZone*>(selectedObj);
-						objToPlace = new DeploymentZone(ref->hl, ref->hw, ref->pos, ref->rot, ref->player_id);
-						}break;
-					case MAP_WAYPOINT: {
-						MapWaypoint* ref = dynamic_cast<MapWaypoint*>(selectedObj);
-						objToPlace = new MapWaypoint(ref->pos, ref->rad);
-						}break;
-					}
+					objToPlace = selectedObj->clone();
 					state = EDITOR_MOVING;
 					prevState = EDITOR_MOVING;
 				}
