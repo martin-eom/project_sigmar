@@ -152,10 +152,6 @@ public:
 	bool Borders();
 	void toggelBorders();
 	void initGrids(std::vector<int> tilesizes);
-	std::string neighbourFileStr();
-	bool searchNeighbourFile(std::string filename);
-	void readNeighbourFile(std::string filename);
-	void writeNeighbourFile(std::string filename);
 	void setAllNeighbours();
 	grid_container* getGrid(int tilesize);
 
