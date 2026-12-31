@@ -203,6 +203,9 @@ enum REC_AXIS {
 };
 
 Rrectangle::Rrectangle(double hl, double hw, Eigen::Vector2d pos, Eigen::Matrix2d rot) : Ppolygon(pos, rot) {
+	// a negative size would reverse the order of the corners
+	hl = std::abs(hl);
+	hw = std::abs(hw);
 	this->hl = hl;
 	this->hw = hw;
 	this->hdiag = pow(hw*hw + hl*hl, 0.5);
@@ -235,6 +238,8 @@ void Ppolygon::Rotate(Eigen::Matrix2d rot) {
 }
 
 void Rrectangle::Reshape(double hl, double hw) {
+	hl = std::abs(hl);
+	hw = std::abs(hw);
 	Eigen::Vector2d cornerPos;
 	cornerPos << -hw, hl; cornerPos = rot*cornerPos + pos;
 	corners.at(0).pos = cornerPos;
@@ -313,6 +318,7 @@ bool SeparatedByEdge(Ppolygon* pol1, Ppolygon* pol2) {
 		bool separated = true;
 		for(auto& corner : pol2->corners) {
 			// Corners run clockwise, so the outer side is where the cross product is positive.
+			// That needs positive sizes: a triangle with one negative side has its corners the other way round.
 			// A path of length 0 has NaN corners: written this way round, it never collides.
 			Eigen::Vector2d diff = corner.pos - start;
 			if(edge.coeff(0)*diff.coeff(1) - edge.coeff(1)*diff.coeff(0) <= 0) {
