@@ -306,7 +306,9 @@ gridpiece* TileWalker::Next() {
 	return current;
 }
 
-bool OldFreePath(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false, bool dontShow = true, Model* model = NULL) {
+// Checks every map object instead of walking the tile grids. Slower than FreePath, but also
+// works in the map editor, where the grids don't exist (only Model::init creates them).
+bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false, bool dontShow = true, Model* model = NULL) {
 	Eigen::Vector2d p1 = w1->pos;
 	Eigen::Vector2d p2 = w2->pos;
 	Point u(p1);
@@ -411,7 +413,7 @@ void FloydWarshallWithPathReconstruction(Map* map) {
 				map->wp_path_next.at(i).push_back(i);
 			}
 			else {
-				if(!FreePath(map->waypoints.at(i), map->waypoints.at(j), map)) {
+				if(!FreePathWithoutGrids(map->waypoints.at(i), map->waypoints.at(j), map)) {
 					map->wp_path_dist.at(i).push_back(std::numeric_limits<float>::infinity());
 					map->wp_path_next.at(i).push_back(NULL);
 				}
