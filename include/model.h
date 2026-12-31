@@ -222,10 +222,12 @@ void Model::init() {
 		map->writeNeighbourFile(neighbourFileString);
 		std::cout << "Done.\n";
 	}
+	// not omp_get_max_threads(): that returns what the previous game has set
+	int maxThreads = std::max(1, omp_get_num_procs() - 1);
 	if(settings.set_custom_omp_num_threads)
-		omp_set_num_threads(std::min(settings.custom_omp_num_threads, omp_get_max_threads() - 1));
+		omp_set_num_threads(std::clamp(settings.custom_omp_num_threads, 1, maxThreads));
 	else
-		omp_set_num_threads(std::max(1, omp_get_max_threads() - 1));
+		omp_set_num_threads(maxThreads);
 	std::cout << "Running on " << omp_get_max_threads() << " threads.\n";
 
 	// has to happen before the units are created. The same seed only gives the same game on one thread
