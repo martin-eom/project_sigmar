@@ -146,12 +146,11 @@ void Model::Shooting() {
 					soldier->GetValidTargetRangedTarget();
 					soldier->FireOrReloadIfPossible(map, em);
 				}
-				else
+				else {
 					soldier->rangedTarget = NULL;
-					//if(!soldier->ReloadTimer.done() && soldier->speed < soldier->maxSpeedForFiring
-					//	&& (soldier->MeleeTimer.done() || !soldier->melee))
 					if(soldier->CanReload())
 						soldier->ReloadTimer.decrement();
+				}
 			}
 		}
 	}
