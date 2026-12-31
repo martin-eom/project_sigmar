@@ -147,13 +147,20 @@ void Unit::MoveTarget() {
 
 void Unit::NextOrderPathfinding(Order* oldOrder, Order* newOrder, Map* map) {
 	std::vector<OrderPtr> newOrders;
-	double rad = ncols*(yspacing - 1);
+	double rad = UnitRadius(this);
 	MapWaypoint w1(newOrder->pos, rad);
 	MapWaypoint w2(oldOrder->pos, rad);
 	Eigen::Matrix2d Rot;
 	if(!FreePath(&w1, &w2, map)) {
 		std::cout << "Unit::NextOrderPathfinding findPath start...\n";
 		std::vector<Eigen::Vector2d> positions = findPath(&w1, &w2, map, NULL);
+		// the target of an attack can be closer to an obstacle than this unit fits:
+		// then the last stretch only has to be wide enough for one of its soldiers
+		if(positions.empty() && newOrder->type == ORDER_ATTACK) {
+			MapWaypoint goal(newOrder->pos, newOrder->target->soldiers.at(0).at(0)->rad);
+			if(!FreePath(&goal, &w2, map))
+				positions = findPath(&goal, &w2, map, NULL);
+		}
 		std::cout << "Unit::NextOrderPathfinidng findPath done.\n";
 		for(int npos = 1; npos < positions.size(); npos++) {
 			Eigen::Vector2d diff = positions.at(npos) - positions.at(npos - 1);
@@ -223,7 +230,7 @@ void Unit::UpdateTargetPath(Map* map, EventManager* em) {
 		}
 		else {
 			//redo pathfinding to target here!
-			double rad = ncols * (yspacing - 1);
+			double rad = UnitRadius(this);
 			Unit* target = orders.at(currentOrder)->target;
 			Circle w1(pos, rad);
 			Circle w2(target->pos, rad);

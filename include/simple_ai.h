@@ -171,7 +171,7 @@ void SimpleAI::GiveOrderToTarget(Unit* unit, int unitNum, std::vector<OrderPtr>*
 					double x = RNG::uniformDouble(0, model->map->width);
 					double y = RNG::uniformDouble(0, model->map->height);
 					shootingPos << x, y;
-					double unitRad = std::max((unit->ncols - 1)*unit->xspacing*0.5 + unit->soldiers.at(0).at(0)->rad, (unit->nrows - 1)*unit->xspacing*0.5 + unit->soldiers.at(0).at(0)->rad);
+					double unitRad = UnitRadius(unit);
 					Circle cUnit(shootingPos, unitRad);
 					Circle cTarget(target->pos, unitRad);
 					Eigen::Vector2d path = target->pos - shootingPos;
