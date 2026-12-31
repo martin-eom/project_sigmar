@@ -149,7 +149,10 @@ void SimpleAI::GiveOrderToTarget(Unit* unit, int unitNum, std::vector<OrderPtr>*
 		// the unit's own ranged target can be behind an obstacle, so it only counts with a line of sight
 		// if no such target, but some target in range and los: move order to stop and shoot them
 		if(!unit->rangedTarget || !canShootTarget(unit, unit->rangedTarget, model->map)) {
-			Unit* targetInRange = canShootSomethingFromOrder(unit->pos, unit, Opponent(), model->map);
+			// a unit that isn't deployed yet has no position to shoot from
+			Unit* targetInRange = NULL;
+			if(unit->placed)
+				targetInRange = canShootSomethingFromOrder(unit->pos, unit, Opponent(), model->map);
 			if(targetInRange) {
 				Eigen::Vector2d path = targetInRange->pos - unit->pos;
 				double sin = path.y() / path.norm();

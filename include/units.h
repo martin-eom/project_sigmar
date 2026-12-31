@@ -38,9 +38,9 @@ public:
 	int nLiveSoldiers;
 	int currentOrder;
 	int nSoldiersArrived;
-	int nSoldiersOnFirstOrder;
+	int nSoldiersOnFirstOrder = 0;
 	bool placed;
-	Eigen::Vector2d pos;
+	Eigen::Vector2d pos = Eigen::Vector2d::Zero();
 	Eigen::Vector2d posTarget;
 	Eigen::Matrix2d rot;
 	Eigen::Matrix2d rotTarget;

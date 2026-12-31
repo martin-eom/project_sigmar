@@ -118,7 +118,7 @@ class Soldier : public Circle{
 		int model_index;
 		int tile_index;
 		Eigen::Vector2d vel;
-		double speed;
+		double speed = 0.;
 		double forwardSpeed;
 		Eigen::Vector2d knockVel;
 		Eigen::Vector2d force;

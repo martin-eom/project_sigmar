@@ -471,7 +471,7 @@ void Model::TickResponse() {
 
 		//deleting obsolete orders
 		for(auto unit: units) {
-			if(!unit->nSoldiersOnFirstOrder && unit->nLiveSoldiers) unit->DeleteObsoleteOrder();
+			if(unit->placed && !unit->nSoldiersOnFirstOrder && unit->nLiveSoldiers) unit->DeleteObsoleteOrder();
 		}
 
 		//mapping soldiers to grid
