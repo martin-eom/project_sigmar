@@ -1,4 +1,5 @@
 #include <simple_ai.h>
+#include <pathfinding.h>
 
 Player* SimpleAI::Opponent() {
 	if(player == model->player1)

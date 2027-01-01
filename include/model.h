@@ -5,18 +5,17 @@
 #include <soldiers.h>
 #include <units.h>
 #include <map.h>
-#include <physics.h>
 #include <player.h>
 #include <vector>
-#include <pathfinding.h>
 #include <projectiles.h>
 #include <information.h>
 #include <rng.h>
-#include <logger.h>
 
 #include <cstdlib>
 #include <map>
 #include <chrono>
+#include <queue>
+#include <omp.h>
 
 
 struct DamageTick {

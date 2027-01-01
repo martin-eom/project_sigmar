@@ -3,9 +3,7 @@
 
 #include <base.h>
 #include <units.h>
-#include <physics.h>
 #include <map.h>
-#include <pathfinding.h>
 #include <model.h>
 //#include <player.h>
 

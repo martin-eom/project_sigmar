@@ -9,7 +9,6 @@
 #include <input.h>
 #include <textures.h>
 #include <animations.h>
-#include <pathfinding.h>
 
 #include <SDL.h>
 #include <SDL_ttf.h>

@@ -2,7 +2,6 @@
 #define ORDER_RULES
 
 //#include <orders.h>
-#include <pathfinding.h>
 #include <model.h>
 
 bool orderInDeploymentZone(Eigen::Vector2d pos, Model* model, Unit* unit);

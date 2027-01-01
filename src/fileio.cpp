@@ -1,4 +1,5 @@
 #include <fileio.h>
+#include <logger.h>
 
 json fromFile(std::string filename) {
 	std::ifstream in(filename);

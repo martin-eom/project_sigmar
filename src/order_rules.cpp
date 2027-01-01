@@ -1,4 +1,5 @@
 #include <order_rules.h>
+#include <pathfinding.h>
 
 bool orderInDeploymentZone(Eigen::Vector2d pos, Model* model, Unit* unit) {
 	Point orderPos(pos);

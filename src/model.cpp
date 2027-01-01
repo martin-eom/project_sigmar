@@ -1,5 +1,7 @@
 #include <model.h>
 #include <order_rules.h>
+#include <physics.h>
+#include <logger.h>
 
 void Model::init() {
 	LoadSoldierTypes("config/templates/classes.json");
