@@ -43,9 +43,11 @@ target_include_directories(sigmar_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/inclu
 target_compile_definitions(sigmar_core PUBLIC _USE_MATH_DEFINES EIGEN_DONT_PARALLELIZE)
 target_link_libraries(sigmar_core PUBLIC Eigen3::Eigen OpenMP::OpenMP_CXX)
 
-# The AI is a player like any other: it uses the simulation, but the simulation
-# doesn't know it. That way it can also run in a client of its own later.
-add_library(sigmar_ai STATIC src/simple_ai.cpp)
+# The AI uses the simulation, never the other way round, so that it can also run in
+# a client of its own later. It has its own folder because the simulation can't see it
+# there: including it is an error. The simulation only knows the setting for who plays.
+add_library(sigmar_ai STATIC ai/simple_ai.cpp)
+target_include_directories(sigmar_ai PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/ai")
 target_link_libraries(sigmar_ai PUBLIC sigmar_core)
 
 # What the game and the map editor share: the simulation plus SDL for display and input.
