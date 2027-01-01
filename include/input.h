@@ -5,7 +5,7 @@
 #include <gui_base.h>
 #include <events.h>
 #include <player.h>
-#include <fileio.h>
+#include <model.h>
 #include <information.h>
 
 #include <stdio.h>
@@ -1007,7 +1007,6 @@ void MapEditorController::handleKeyUpEvent(SDL_Event e, GeneralView* view) {
 		break;
 	case SDLK_s:
 		if(shift) {
-			MapToJson(map);
 			state = EDITOR_SAVING;
 		}
 		else {
