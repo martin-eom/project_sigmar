@@ -3,6 +3,7 @@
 
 #include <random>
 #include <algorithm>
+#include <memory>
 
 #include <base.h>
 #include <model.h>
@@ -61,7 +62,8 @@ private:
 };
 
 // Creates an AI for each player that the settings give to one. Call it after the army lists are loaded.
-// The caller owns the AIs and has to delete them before the model.
-std::vector<SimpleAI*> CreateSimpleAIs(Model* model);
+// The caller keeps them: without them, the game waits forever for the orders of these players.
+// They have to be gone before the model and the event manager are deleted.
+[[nodiscard]] std::vector<std::unique_ptr<SimpleAI>> CreateSimpleAIs(Model* model);
 
 #endif

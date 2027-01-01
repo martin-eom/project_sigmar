@@ -31,7 +31,7 @@ KeyboardAndMouseController* ctrl;
 View* view;
 Map* map;
 Model* model;
-std::vector<SimpleAI*> simpleAIs;
+std::vector<std::unique_ptr<SimpleAI>> simpleAIs;
 
 void close() {
 	SDL_DestroyRenderer(renderer);
@@ -44,7 +44,6 @@ void CloseGame() {
 	/* Tears down everything OpenWindow() built. Has to be called before close(). Does not destroy map.*/
 	delete view;	view = NULL;
 	delete ctrl;	ctrl = NULL;
-	for(auto ai : simpleAIs) delete ai;
 	simpleAIs.clear();
 	delete model;	model = NULL;
 	delete em;		em = NULL;
