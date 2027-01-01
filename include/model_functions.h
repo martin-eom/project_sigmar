@@ -158,7 +158,7 @@ void Model::Shooting() {
 
 void Model::ProjectileHitResolution() {
 	for(auto projectile : projectiles) {
-		if(projectile->dead && !projectile->longDead) {
+		if(projectile->dead) {
 			for(auto soldier : projectile->targets) {
 				double hitChance = settings.ranged_base_attack - 0.01*soldier->rangedDefense;
 				hitChance = std::min(std::max(settings.min_hit_chance, hitChance), settings.max_hit_chance);
@@ -173,20 +173,17 @@ void Model::ProjectileHitResolution() {
 	}
 }
 
-void Model::ProjectileCleanup() {
-	for(auto it = projectiles.begin(); it != projectiles.end(); ) {
-		Projectile* projectile = *it;
-		if(projectile->longDead) {
-			it = projectiles.erase(it);
-			delete projectile;
-		}
-		else {
-			if(projectile->dead)
-				projectile->longDead = true;
-			else
-				projectile->advance();
-			it = std::next(it);
-		}
+void Model::RemoveDeadProjectiles() {
+	std::erase_if(projectiles, [](Projectile* projectile) {
+		if(!projectile->dead) return false;
+		delete projectile;
+		return true;
+	});
+}
+
+void Model::AdvanceProjectiles() {
+	for(auto projectile : projectiles) {
+		if(!projectile->dead) projectile->advance();
 	}
 }
 

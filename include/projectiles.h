@@ -29,7 +29,6 @@ public:
 	double angle;
 	std::string soldierType;
 	bool dead;
-	bool longDead;
 	std::vector<Soldier*> targets;
 	//virtual int damage(Soldier* target) {return 100;}
 	double damage;
@@ -63,7 +62,6 @@ public:
 		life = Timer(lifetime);
 		this->dt = dt;
 		dead = false;
-		longDead = false;
 		this->damage = damage;
 		this->armorPiercing = armorPiercing;
 		this->aoerad = aoerad;

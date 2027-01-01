@@ -108,7 +108,8 @@ class Model : public Listener{
 		void Shooting();
 		void ProjectileHitResolution();
 		void DamageResolution();
-		void ProjectileCleanup();
+		void RemoveDeadProjectiles();
+		void AdvanceProjectiles();
 	
 		void GiveOrdersResponse(Event* ev);
 		void GiveAllOrdersResponse(Event* ev);
@@ -452,6 +453,9 @@ void Model::TickResponse() {
 	case MODEL_SIMULATION:
 	case MODEL_GAME_RUNNING: {
 
+		// not in the tick they hit in: the view still draws them after that tick and then lets go of them
+		RemoveDeadProjectiles();
+
 		//placing units
 		PlaceUnits();
 		//time = TimeFunction(std::bind(&Model::PlaceUnits, this));
@@ -555,7 +559,7 @@ void Model::TickResponse() {
 		//	time_hitscan += time;
 
 		DamageResolution();
-		ProjectileCleanup();
+		AdvanceProjectiles();
 		map->Cleangrid();	// do it later and use it for target detection? yes
 
 		// units reform every 5 seconds of game time

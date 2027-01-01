@@ -31,6 +31,15 @@ Color* darkGrey = new Color(0x50, 0x50, 0x50, 0xff);
 Color* colorOrange = new Color(0xff, 0xa5, 0x00, 0x99);
 
 
+// The animations of one soldier, for finding them again. They belong to the lists in View.
+struct SoldierSprites {
+	LegAnimation* legs = NULL;
+	MeleeAnimation* arms = NULL;
+	RangedAnimation* armsRanged = NULL;
+	SoldierAnimation* body = NULL;
+};
+
+
 class View : public GeneralView {
 	std::string _new_map	= "shift n - new map";
 	std::string _load_map	= "shift l - load map";
@@ -104,6 +113,7 @@ private:
 		std::map<std::string, ImgTexture*> redRangedTextures;
 		std::vector<RangedAnimation*> ranged;
 		std::vector<DamageAnimation*> damages;
+		std::map<Soldier*, SoldierSprites> sprites;
 		std::map<std::string, ImgTexture*> projectileTextures;
 		std::vector<ProjectileAnimation*> projectiles;
 
@@ -333,7 +343,8 @@ void View::createAnimations() {
 					else
 						leg->texture = redLegTextures.at(soldier->tag);
 					legs.push_back(leg);
-					soldier->legs = leg;
+					SoldierSprites& own = sprites[soldier];
+					own.legs = leg;
 					if(soldier->melee) {
 						MeleeAnimation* mele = new MeleeAnimation(soldier, model->SoldierTypes.at(soldier->tag).anime_melee_information);
 						if(player->player1)
@@ -341,7 +352,7 @@ void View::createAnimations() {
 						else
 							mele->texture = redMeleeTextures.at(soldier->tag);
 						melee.push_back(mele);
-						soldier->arms = mele;
+						own.arms = mele;
 					}
 					if(soldier->ranged) {
 						RangedAnimation* range = new RangedAnimation(soldier, model->SoldierTypes.at(soldier->tag).anime_ranged_information);
@@ -350,7 +361,7 @@ void View::createAnimations() {
 						else
 							range->texture = redRangedTextures.at(soldier->tag);
 						ranged.push_back(range);
-						soldier->armsRanged = range;
+						own.armsRanged = range;
 					}
 					SoldierAnimation* body = new SoldierAnimation(soldier, model->SoldierTypes.at(soldier->tag).anime_body_information);
 					if(player->player1)
@@ -358,7 +369,7 @@ void View::createAnimations() {
 					else
 						body->texture = redBodyTextures.at(soldier->tag);
 					bodies.push_back(body);
-					soldier->body = body;
+					own.body = body;
 					DamageAnimation* dmg = new DamageAnimation(soldier, model->settings.damageInfo);
 					dmg->texture = damage;
 					damages.push_back(dmg);
@@ -370,6 +381,7 @@ void View::createAnimations() {
 }
 
 void View::clearAnimations() {
+	sprites.clear();
 	for(auto anime : legs) delete anime;
 	legs.clear();
 	for(auto anime : melee) delete anime;
@@ -527,12 +539,13 @@ void View::drawProposedOrders2(KeyboardAndMouseController* ctrl, Model* model, U
 						Soldier* soldier = soldiers->at(i).at(j);
 						if(soldier->alive) {
 							Eigen::Vector2d pos = ctrl->rot * posInUnit.at(i).at(j) + ctrl->p0;
-							animateSoldier(soldier->legs, ctrl, false, true, pos, ctrl->rot);
+							const SoldierSprites& own = sprites.at(soldier);
+							animateSoldier(own.legs, ctrl, false, true, pos, ctrl->rot);
 							if(soldier->melee)
-								animateSoldier(soldier->arms, ctrl, false, true, pos, ctrl->rot);
+								animateSoldier(own.arms, ctrl, false, true, pos, ctrl->rot);
 							if(soldier->ranged)
-								animateSoldier(soldier->armsRanged, ctrl, false, true, pos, ctrl->rot);
-							animateSoldier(soldier->body, ctrl, false, true, pos, ctrl->rot);
+								animateSoldier(own.armsRanged, ctrl, false, true, pos, ctrl->rot);
+							animateSoldier(own.body, ctrl, false, true, pos, ctrl->rot);
 						}
 					}
 				}
