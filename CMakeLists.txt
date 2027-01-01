@@ -19,16 +19,28 @@ if(MINGW)
     set(CMAKE_FIND_LIBRARY_SUFFIXES ${_sigmar_saved_lib_suffixes})
 endif()
 
-# Headers shared by both the game and the map editor.
+# The simulation: rules, units, map, AI and file loading. Must stay independent of
+# the display, so SDL is deliberately missing here and including it is an error.
+add_library(sigmar_core STATIC
+    src/base.cpp
+    src/debug.cpp
+    src/extra_math.cpp
+    src/projectiles.cpp
+)
+target_include_directories(sigmar_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+# The game runs its own OpenMP parallel regions (see physics.cpp); disabling
+# Eigen's internal OpenMP parallelization avoids nested-parallelism overhead.
+# PUBLIC because everything that shares this code has to compile Eigen the same way.
+target_compile_definitions(sigmar_core PUBLIC _USE_MATH_DEFINES EIGEN_DONT_PARALLELIZE)
+target_link_libraries(sigmar_core PUBLIC Eigen3::Eigen OpenMP::OpenMP_CXX)
+
+# What the game and the map editor share: the simulation plus SDL for display and input.
 add_library(sigmar_common INTERFACE)
-target_include_directories(sigmar_common INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_compile_definitions(sigmar_common INTERFACE _USE_MATH_DEFINES)
 target_link_libraries(sigmar_common INTERFACE
+    sigmar_core
     $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
     $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
     $<IF:$<TARGET_EXISTS:SDL2_ttf::SDL2_ttf>,SDL2_ttf::SDL2_ttf,SDL2_ttf::SDL2_ttf-static>
-    Eigen3::Eigen
-    OpenMP::OpenMP_CXX
 )
 
 if(MINGW)
@@ -40,9 +52,6 @@ endif()
 # AllocConsole(). The keyword has no effect on non-Windows platforms.
 add_executable(game WIN32 server.cpp)
 target_link_libraries(game PRIVATE sigmar_common)
-# The game runs its own OpenMP parallel regions (see physics.h); disabling
-# Eigen's internal OpenMP parallelization avoids nested-parallelism overhead.
-target_compile_definitions(game PRIVATE EIGEN_DONT_PARALLELIZE)
 
 add_executable(map_editor WIN32 map_editor.cpp)
 target_link_libraries(map_editor PRIVATE sigmar_common)

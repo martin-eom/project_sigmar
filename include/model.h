@@ -11,7 +11,6 @@
 #include <pathfinding.h>
 #include <projectiles.h>
 #include <information.h>
-#include <timing.h>
 #include <rng.h>
 #include <logger.h>
 
