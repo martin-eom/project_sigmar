@@ -5,14 +5,10 @@
 #include <string>
 
 namespace ddebug {
-	bool _showDebugMessages = false;
-	bool _showDebugGraphics = false;
+	inline bool _showDebugMessages = false;
+	inline bool _showDebugGraphics = false;
 }
 
-void debug(std::string text) {
-	if(ddebug::_showDebugMessages) {
-		std::cout << "[DEBUG:] " << text << "\n";
-	}
-}
+void debug(std::string text);
 
 #endif

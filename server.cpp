@@ -31,6 +31,7 @@ KeyboardAndMouseController* ctrl;
 View* view;
 Map* map;
 Model* model;
+std::vector<std::unique_ptr<SimpleAI>> simpleAIs;
 
 void close() {
 	SDL_DestroyRenderer(renderer);
@@ -43,6 +44,7 @@ void CloseGame() {
 	/* Tears down everything OpenWindow() built. Has to be called before close(). Does not destroy map.*/
 	delete view;	view = NULL;
 	delete ctrl;	ctrl = NULL;
+	simpleAIs.clear();
 	delete model;	model = NULL;
 	delete em;		em = NULL;
 }
@@ -54,6 +56,7 @@ void OpenWindow(Map* map) {
 	model->init();
 	dynamic_cast<GameEventManager*>(em)->model = model;
 	model->LoadArmyLists("config/templates/armylist.json");
+	simpleAIs = CreateSimpleAIs(model);
 	ctrl = new KeyboardAndMouseController(em, SCREEN_WIDTH, SCREEN_HEIGHT, map);
 	dynamic_cast<GameEventManager*>(em)->ctrl = ctrl;
 

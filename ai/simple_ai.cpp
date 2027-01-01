@@ -1,70 +1,5 @@
-#ifndef SIMPLE_AI
-#define SIMPLE_AI
-
-#include <random>
-#include <algorithm>
-
-#include <base.h>
-#include <model.h>
-#include <order_rules.h>
-#include <rng.h>
-#include <extra_math.h>
-
-
-struct TargetContainer {
-	Unit* target;
-	double distance;
-
-	TargetContainer(Unit* target, double distance) {
-		this->target = target;
-		this->distance = distance;
-	}
-
-	bool operator < (const TargetContainer& cont) const {
-		return (distance < cont.distance);
-	}
-};
-
-
-class SimpleAI : public Listener{
-public:
-	Player* player;
-	Model* model;
-	bool gameStarted = false;
-	std::vector<std::vector<OrderPtr>> orderList;
-	std::vector<Unit*> targets;
-
-	SimpleAI(Player* player, Model* model, EventManager* em) : Listener(em) {
-		this->player = player;
-		this->model = model;
-	}
-	
-	void InitTargets() {
-		// needs to be called after units have been assigned to player
-		for(auto unit : player->units) {
-			targets.push_back(NULL);
-		}
-	}
-
-	void GiveOrders();
-	Player* Opponent();
-	
-	void GivePlaceOrder(Unit* unit, std::vector<OrderPtr>* orders);
-	void ValidateOldTarget(int unitNum);
-	void FindNewTarget(Unit* unit, int unitNum);
-	void GiveOrderToTarget(Unit* unit, int unitNum, std::vector<OrderPtr>* orders);
-
-private:
-	void Notify(Event* ev) {
-		switch(ev->type) {
-		case GAME_PAUSED_EVENT:
-			if(model->currentPlayer == player)
-				GiveOrders();
-			break;
-		}
-	}
-};
-
+#include <simple_ai.h>
+#include <pathfinding.h>
 
 Player* SimpleAI::Opponent() {
 	if(player == model->player1)
@@ -190,4 +125,13 @@ void SimpleAI::GiveOrderToTarget(Unit* unit, int unitNum, std::vector<OrderPtr>*
 	}
 }
 
-#endif
+std::vector<std::unique_ptr<SimpleAI>> CreateSimpleAIs(Model* model) {
+	std::vector<std::unique_ptr<SimpleAI>> ais;
+	for(auto player : model->players) {
+		if(player->type == PLAYER_SIMPLEAI) {
+			ais.push_back(std::make_unique<SimpleAI>(player, model, model->em));
+			std::cout << "Player" << (player == model->player1 ? 1 : 2) << " is controlled by a SimpleAI.\n";
+		}
+	}
+	return ais;
+}
