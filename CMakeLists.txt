@@ -25,10 +25,16 @@ add_library(sigmar_core STATIC
     src/base.cpp
     src/debug.cpp
     src/extra_math.cpp
+    src/fileio.cpp
     src/map.cpp
+    src/model.cpp
+    src/order_rules.cpp
     src/pathfinding.cpp
     src/physics.cpp
+    src/player.cpp
     src/projectiles.cpp
+    src/simple_ai.cpp
+    src/soldiers.cpp
     src/units.cpp
 )
 target_include_directories(sigmar_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
@@ -64,7 +70,7 @@ target_link_libraries(map_editor PRIVATE sigmar_common)
 # Layout mirrors the old .vdproj installer: exes + VeraMono.ttf at the
 # install root, resource directories alongside, resolved by the code as
 # paths relative to the working directory (see textures/, maps/, config/
-# usage in view.h/model.h/fileio.h).
+# usage in view.h/model.cpp/fileio.cpp).
 install(TARGETS game map_editor RUNTIME DESTINATION .)
 install(FILES VeraMono.ttf "Bitstream Vera License.txt" DESTINATION .)
 install(DIRECTORY textures/ DESTINATION textures)

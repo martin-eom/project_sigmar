@@ -30,7 +30,6 @@ class Player {
 			this->type = type;
 		};
 
-		// Defined in unit_functions.h.
 		~Player();
 
 		int getUnitID(Unit* unit) {

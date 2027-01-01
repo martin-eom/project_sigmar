@@ -109,7 +109,7 @@ public:
 
 	}
 
-	~Unit();	// defined in unit_functions.h
+	~Unit();
 };
 
 struct UnitSorter {

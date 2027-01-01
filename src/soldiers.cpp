@@ -1,10 +1,8 @@
-#ifndef SOLDIER_FUNCTIONS
-#define SOLDIER_FUNCTIONS
-
-#include <units.h>
-#include <pathfinding.h>
+#include <soldiers.h>
 #include <model.h>
-#include <rng.h>
+#include <pathfinding.h>
+#include <physics.h>
+#include <units.h>
 
 void Soldier::ChooseMeleeTargetsByRangeAndCone(std::vector<SoldierNeighbourContainer>* targets, std::vector<SoldierNeighbourContainer>* notInCone) {
 	bool newTarget = false;
@@ -278,5 +276,3 @@ void Soldier::IndivPathProgression(Map* map) {//, double* time1, double* time2, 
 		indivPathTimer.reset();
 	}
 }
-
-#endif

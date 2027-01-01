@@ -7,9 +7,6 @@
 #include <map.h>
 #include <pathfinding.h>
 #include <model.h>
-#include <soldier_functions.h>
-#include <unit_functions.h>
-#include <model_functions.h>
 //#include <player.h>
 
 #include <cstdio>

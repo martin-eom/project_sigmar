@@ -163,7 +163,7 @@ public:
 	}
 
 	Map(int width, int height) : Map(width, height, optimalTileSize) {}
-	Map(std::string filename);	//defined in fileio.h
+	Map(std::string filename);	//defined in fileio.cpp
 	~Map();
 };
 
