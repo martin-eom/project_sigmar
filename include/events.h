@@ -20,7 +20,6 @@ enum EVENT_IDS {
 	REMEMBER_ORDERS,
 	APPEND_ORDERS_REQUEST,
 	UNIT_MOVE_REQUEST,
-	UNIT_PLACE_REQUEST,
 	KILL_EVENT,
 	UNIT_SELECT_EVENT,
 	UNIT_ADD_EVENT,
@@ -34,7 +33,6 @@ enum EVENT_IDS {
 	CHANGE_TEXTBOX_EVENT,
 	//GAME_START_EVENT,
 	GAME_PAUSED_EVENT,
-	CONTINUE_GAME_EVENT,
 	PROJECTILE_SPAWN_EVENT
 };
 
@@ -99,7 +97,7 @@ class GiveOrdersRequest : public Event {
 	public:
 		Unit* unit;
 		std::vector<OrderPtr> orders;
-		bool _auto = false; // true if request comes from pathfinding while the game is running instead of from input while game is paused
+		bool _auto = false; // true if the request comes from pathfinding while the game is running. In a game, other requests are ignored
 
 		GiveOrdersRequest(Unit* unit, std::vector<OrderPtr> orders, bool _auto = false) : Event(){
 			name = "GiveOrdersRequest";
@@ -158,21 +156,6 @@ class UnitMoveRequest : public Event {
 		UnitMoveRequest(Unit* unit, Eigen::Vector2d pos, Eigen::Matrix2d rot) : Event() {
 			name = "UnitMoveRequest";
 			type = UNIT_MOVE_REQUEST;
-			this->unit = unit;
-			this->pos = pos;
-			this->rot = rot;
-		}
-};
-
-class UnitPlaceRequest : public Event {
-	public:
-		Unit* unit;
-		Eigen::Vector2d pos;
-		Eigen::Matrix2d rot;
-		
-		UnitPlaceRequest(Unit* unit, Eigen::Vector2d pos, Eigen::Matrix2d rot) : Event() {
-			name = "UnitPlaceRequest";
-			type = UNIT_PLACE_REQUEST;
 			this->unit = unit;
 			this->pos = pos;
 			this->rot = rot;
@@ -302,14 +285,6 @@ public:
 	GamePausedEvent() : Event() {
 		name = "GamePausedEvent";
 		type = GAME_PAUSED_EVENT;
-	}
-};
-
-class ContinueGameEvent : public Event {
-public:
-	ContinueGameEvent() : Event() {
-		name = "ContinueGameEvent";
-		type = CONTINUE_GAME_EVENT;
 	}
 };
 

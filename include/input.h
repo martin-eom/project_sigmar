@@ -550,46 +550,9 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 		else {
 			switch(_state) {
 			case CTRL_IDLE: {
-				if(model->state == MODEL_GAME_PAUSED || model->state == MODEL_GAME_READY_TO_START) {
-					bool allowedDeployment = true;
-					/* check if deployment follows all rules
-					* every unit that is not yet placed must
-					*   have at least one order
-					*   have its first order be a move order
-					*   have its first order in the players deployment zone
-					*/
-					for(auto it = orderList.begin(); it != orderList.end(); it = std::next(it)) {
-						int index = it - orderList.begin();
-						if(!(selectedPlayer->units.at(index)->placed)) {
-							if(orderList.at(index).size() == 0) {
-								allowedDeployment = false; break;
-							}
-							if(orderList.at(index).at(0)->type != ORDER_MOVE) {
-								allowedDeployment = false; break;
-							}
-							bool orderInDeploymentZone = false;
-							for(auto dz : map->deploymentZones) {
-								Point orderPos(orderList.at(index).at(0)->pos);
-								if(dz->player_id == std::find(
-									model->players.begin(), model->players.end(), selectedPlayer)
-									- model->players.begin()) {
-									if(PointRectangleCollision(&orderPos, dz)) {
-										orderInDeploymentZone = true; break;
-									}
-								}
-							}
-							if(!orderInDeploymentZone) {
-								allowedDeployment = false; break;
-							}
-						}
-					}
-					if(allowedDeployment) {
-						GiveAllOrdersRequest gaor = GiveAllOrdersRequest(selectedPlayer, orderList);
-						em->Post(&gaor);
-						ContinueGameEvent cge;
-						em->Post(&cge);
-					}
-				}
+				// the model checks the rules and ends the turn if the orders are allowed
+				GiveAllOrdersRequest gaor(selectedPlayer, orderList);
+				em->Post(&gaor);
 				break;}
 			}
 		}

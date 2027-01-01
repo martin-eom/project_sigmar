@@ -18,6 +18,28 @@ bool orderInDeploymentZone(Eigen::Vector2d pos, Model* model, Unit* unit) {
 	return false;
 }
 
+// Whether a player may end their turn with these orders. orderList has one entry for each of the player's units.
+bool ordersAllowed(Model* model, Player* player, const std::vector<std::vector<OrderPtr>>& orderList) {
+	if(model->state != MODEL_GAME_PAUSED && model->state != MODEL_GAME_READY_TO_START) return false;
+	if(!player || player != model->currentPlayer) return false;
+	if(orderList.size() != player->units.size()) return false;
+	for(int i = 0; i < orderList.size(); i++) {
+		Unit* unit = player->units.at(i);
+		const std::vector<OrderPtr>& orders = orderList.at(i);
+		for(const auto& o : orders) {
+			if(!o) return false;
+			// the target may be dead: old orders can be sent again
+			if((o->type == ORDER_ATTACK || o->type == ORDER_TARGET || o->_combat) && (!o->target || o->target->player == player)) return false;
+		}
+		// units that aren't deployed yet have to start with a move order into the player's deployment zone
+		if(!unit->placed) {
+			if(orders.empty() || orders.at(0)->type != ORDER_MOVE) return false;
+			if(!orderInDeploymentZone(orders.at(0)->pos, model, unit)) return false;
+		}
+	}
+	return true;
+}
+
 bool orderInMapBoundaries(Eigen::Vector2d pos, Map* map) {
 	return 0 < pos.x() && pos.x() < map->width && 0 < pos.y() && pos.y() < map->height;
 }

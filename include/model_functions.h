@@ -3,7 +3,9 @@
 
 #include <model.h>
 #include <simple_ai.h>
+#include <order_rules.h>
 #include <rng.h>
+#include <logger.h>
 
 void Model::CreateSimpleAI(Player* player) {
 	simpleAIs.push_back(new SimpleAI(player, this, this->em));
@@ -80,6 +82,21 @@ void Model::GameStateCheck() {
 	}
 }
 
+void Model::GiveAllOrdersResponse(Event* ev) {
+	GiveAllOrdersRequest* gaor = dynamic_cast<GiveAllOrdersRequest*>(ev);
+	if(!ordersAllowed(this, gaor->player, gaor->orderList)) {
+		Log::Write(std::string("Rejected the orders of player ") + (gaor->player == player1 ? "1" : "2") + ".");
+		return;
+	}
+	for(int n_unit = 0; n_unit < gaor->orderList.size(); n_unit++) {
+		const std::vector<OrderPtr>& orders = gaor->orderList.at(n_unit);
+		if(orders.size() > 0)
+			GiveOrders(gaor->player->units.at(n_unit), orders);
+	}
+	state = MODEL_GAME_RUNNING;
+	toNextState.reset();
+}
+
 void Model::PlaceUnits() {
 	for(auto player : players) {
 		for(auto unit : player->units) {
@@ -87,8 +104,7 @@ void Model::PlaceUnits() {
 				if(!unit->orders.empty()) {
 					Order* o = unit->orders.at(0).get();
 					if(o->type == ORDER_MOVE) {	// this is only triggered in simulation mode, if you try to place a unit with an attack order
-						UnitPlaceRequest pev(unit, o->pos, o->rot);
-						em->Post(&pev);
+						unit->Place(o->pos, o->rot);
 					}
 				}
 			}
