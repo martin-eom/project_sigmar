@@ -97,7 +97,7 @@ class GiveOrdersRequest : public Event {
 	public:
 		Unit* unit;
 		std::vector<OrderPtr> orders;
-		bool _auto = false; // true if request comes from pathfinding while the game is running instead of from input while game is paused
+		bool _auto = false; // true if the request comes from pathfinding while the game is running. In a game, other requests are ignored
 
 		GiveOrdersRequest(Unit* unit, std::vector<OrderPtr> orders, bool _auto = false) : Event(){
 			name = "GiveOrdersRequest";

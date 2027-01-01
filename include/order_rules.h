@@ -29,7 +29,7 @@ bool ordersAllowed(Model* model, Player* player, const std::vector<std::vector<O
 		for(const auto& o : orders) {
 			if(!o) return false;
 			// the target may be dead: old orders can be sent again
-			if((o->type == ORDER_ATTACK || o->type == ORDER_TARGET) && (!o->target || o->target->player == player)) return false;
+			if((o->type == ORDER_ATTACK || o->type == ORDER_TARGET || o->_combat) && (!o->target || o->target->player == player)) return false;
 		}
 		// units that aren't deployed yet have to start with a move order into the player's deployment zone
 		if(!unit->placed) {
