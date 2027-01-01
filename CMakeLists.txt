@@ -26,6 +26,8 @@ add_library(sigmar_core STATIC
     src/debug.cpp
     src/extra_math.cpp
     src/map.cpp
+    src/pathfinding.cpp
+    src/physics.cpp
     src/projectiles.cpp
     src/units.cpp
 )
