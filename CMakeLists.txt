@@ -25,7 +25,9 @@ add_library(sigmar_core STATIC
     src/base.cpp
     src/debug.cpp
     src/extra_math.cpp
+    src/map.cpp
     src/projectiles.cpp
+    src/units.cpp
 )
 target_include_directories(sigmar_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # The game runs its own OpenMP parallel regions (see physics.cpp); disabling
