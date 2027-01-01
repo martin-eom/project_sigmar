@@ -90,13 +90,6 @@ class Model : public Listener{
 		//double time_indiv_pathing = 0;
 		//bool displayedTime = false;
 
-		//TileWalker displayWalker;
-		std::vector<gridpiece*> displayWalker;
-		gridpiece* walkerStart;
-		gridpiece* walkerEnd;
-		Rrectangle walkerRec;
-		Timer walkerTimer = Timer(1500);
-		bool hasWalker = false;
 		std::vector<SimpleAI*> simpleAIs;
 
 		void LoadSoldierTypes(std::string filename);
@@ -573,13 +566,6 @@ void Model::TickResponse() {
 			em->Post(&re);
 		}
 		break;}
-	}
-
-	if(hasWalker) {
-		if(walkerTimer.decrement()) {
-			hasWalker = false;
-			walkerTimer.reset();
-		}
 	}
 }
 

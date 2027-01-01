@@ -2,7 +2,6 @@
 #define PATHFINDING
 
 #include <map.h>
-#include <model.h>
 #include <Eigen/Dense>
 
 
@@ -17,10 +16,8 @@ class TileWalker {
 public:
 	Rrectangle rec;
 	grid_container* grid;
-	gridpiece* start = NULL;
 	gridpiece* end = NULL;
 	gridpiece* current = NULL;
-	std::vector<gridpiece*> walkedTiles;
 	Straight line1;
 	Straight line2;
 	int direction;
@@ -32,7 +29,6 @@ public:
 	int end_path;
 	int end_ind;
 	int cnt = 0;
-	bool _dontShow;
 
 	gridpiece* Next();
 	bool End();
@@ -44,15 +40,12 @@ public:
 	void SetEndPoint();
 
 	TileWalker() {}
-	TileWalker(Circle* w1, Circle* w2, Map* map, bool dontShow = true) {
-		_dontShow = dontShow;
+	TileWalker(Circle* w1, Circle* w2, Map* map) {
 		CreateRectangle(w1, w2);
 		grid = map->grids.back();
 		SetLines();
 		SetStartPoint();
 		SetEndPoint();
-		if(!_dontShow)
-			std::cout << "end_path: " << end_path << ", end_ind: " << end_ind << ", nrows: " << grid->nrows << ", ncols: " << grid->ncols << " " << rec.corners.at(1).x() << "\n";
 	}
 
 };
@@ -214,17 +207,12 @@ void TileWalker::SetStartPoint() {
 	}
 	//std::cout << "final start row: " << start_row << "\n";
 	current = grid->grid.at(start_row).at(start_col);
-	start = grid->grid.at(start_row).at(start_col);
 	current_ind = lower_bound;
 	start_path = path;
 }
 
 gridpiece* TileWalker::Next() {
 	//std::cout << "direction: " << direction << ", step: " << cnt << ", lbound: " << lower_bound << ", ubound:" << upper_bound << ", ind: " << current_ind << ", path: " << path << "\n";
-	if(!_dontShow) {
-		walkedTiles.push_back(current);
-		std::cout << direction << " " << path << " " << current_ind << " " << end_path << " " << end_ind << "\n";
-	}
 	//std::cout << "if nothing disrupts the previous message we are stuck!\n";
 	if(current_ind == end_ind && path == end_path) {
 		current = NULL;
@@ -308,7 +296,7 @@ gridpiece* TileWalker::Next() {
 
 // Checks every map object instead of walking the tile grids. Slower than FreePath, but also
 // works in the map editor, where the grids don't exist (only Model::init creates them).
-bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false, bool dontShow = true, Model* model = NULL) {
+bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false) {
 	Eigen::Vector2d p1 = w1->pos;
 	Eigen::Vector2d p2 = w2->pos;
 	Point u(p1);
@@ -338,51 +326,30 @@ bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive 
 	return !collision;
 }
 
-bool FreePath(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false, bool dontShow = true, Model* model = NULL) {
+bool FreePath(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false) {
 	bool collision = false;
 	//std::cout << "Initializing tilewalker with positions " << w1->pos << " " << w2->pos << "\n";
-	TileWalker walker = TileWalker(w1, w2, map, dontShow);
+	TileWalker walker = TileWalker(w1, w2, map);
 	//std::cout << "walker initialized!\n";
 	std::vector<int> checkedObjects;
 	gridpiece* tile = walker.current;
 	//std::cout << "Entering loop...\n";
-	if(model) {
-		for(auto obj: map->mapObjects) {
-			std::cout << obj->ID << " ";
-		}
-		std::cout << "\n";
-	}
 	while(tile != NULL) {
 		//std::cout << "isolating crash...\n";
-		if(model) {
-			model->displayWalker = walker.walkedTiles;
-			model->walkerStart = walker.start;
-			model->walkerEnd = walker.end;
-			model->walkerRec = walker.rec;
-			model->hasWalker = true;
-		}
 		for(auto obj: tile->mapObjects) {
 			if(!(obj->type == MAP_WAYPOINT) && std::find(checkedObjects.begin(), checkedObjects.end(), obj->ID) == checkedObjects.end()) {
-				if(model)
-					std::cout << "I swear we're checking some objects!\n";
 				if(!hightSensitive || obj->high) {
 					switch(obj->type) {
 					case MAP_CIRCLE:
-						if(model)
-							std::cout << "It's a circle!\n";
 						if(CircleRectangleCollision(dynamic_cast<Circle*>(obj), &walker.rec)) collision = true;
 						break;
 					case MAP_RECTANGLE:
 					case MAP_TRIANGLE:
-						if(model)
-							std::cout << "It's a polygon!\n";
 						//std::cout << "You can see this is a rectangle, right?\n";
 						if(PolygonPolygonCollision(dynamic_cast<Ppolygon*>(obj), &walker.rec)) collision = true;
 						break;
 					}
 				}
-				if(model)
-					std::cout << "It did " << collision << " collide at tile " << walker.current->nrow << " " << walker.current->ncol << "!\n";
 				if(collision) break;
 				checkedObjects.push_back(obj->ID);
 			}
@@ -451,7 +418,7 @@ std::vector<Eigen::Vector2d> findExplicitPath(int start, int end, Map* map) {
 	return positions;
 }
 
-std::vector<Eigen::Vector2d> findPath(Circle* w1, Circle* w2, Map* map, Model* model = NULL) {
+std::vector<Eigen::Vector2d> findPath(Circle* w1, Circle* w2, Map* map) {
 	//auto startTime = std::chrono::system_clock::now();
 	//auto endTime = std::chrono::system_clock::now();
 	// finding waypoints with line of sight to start and goal
