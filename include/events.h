@@ -5,7 +5,6 @@
 #include <list>
 #include <string>
 #include <Eigen/Dense>
-#include <SDL.h>
 #include <vector>
 #include <memory>
 
@@ -51,17 +50,6 @@ class Event {
 			type = GENERIC_EVENT;
 		}
 		virtual ~Event() = default;
-};
-
-class SDLEvent : public Event {
-	public:
-		SDL_Event event;
-
-		SDLEvent(SDL_Event event) : Event() {
-			this->event = event;
-			name = "SDLEvent";
-			type = SDL_EVENT;
-		}
 };
 
 class TickEvent : public Event {

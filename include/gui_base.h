@@ -5,6 +5,19 @@
 #include <base.h>
 #include <map.h>
 
+#include <SDL.h>
+
+class SDLEvent : public Event {
+	public:
+		SDL_Event event;
+
+		SDLEvent(SDL_Event event) : Event() {
+			this->event = event;
+			name = "SDLEvent";
+			type = SDL_EVENT;
+		}
+};
+
 class GeneralView : public Listener {
 public:
 	int SCREEN_WIDTH;
