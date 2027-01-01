@@ -123,3 +123,14 @@ void SimpleAI::GiveOrderToTarget(Unit* unit, int unitNum, std::vector<OrderPtr>*
 		}
 	}
 }
+
+std::vector<SimpleAI*> CreateSimpleAIs(Model* model) {
+	std::vector<SimpleAI*> ais;
+	for(auto player : model->players) {
+		if(player->type == PLAYER_SIMPLEAI) {
+			ais.push_back(new SimpleAI(player, model, model->em));
+			std::cout << "Player" << (player == model->player1 ? 1 : 2) << " is controlled by a SimpleAI.\n";
+		}
+	}
+	return ais;
+}

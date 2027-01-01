@@ -19,7 +19,7 @@ if(MINGW)
     set(CMAKE_FIND_LIBRARY_SUFFIXES ${_sigmar_saved_lib_suffixes})
 endif()
 
-# The simulation: rules, units, map, AI and file loading. Must stay independent of
+# The simulation: rules, units, map and file loading. Must stay independent of
 # the display, so SDL is deliberately missing here and including it is an error.
 add_library(sigmar_core STATIC
     src/base.cpp
@@ -33,7 +33,6 @@ add_library(sigmar_core STATIC
     src/physics.cpp
     src/player.cpp
     src/projectiles.cpp
-    src/simple_ai.cpp
     src/soldiers.cpp
     src/units.cpp
 )
@@ -43,6 +42,11 @@ target_include_directories(sigmar_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/inclu
 # PUBLIC because everything that shares this code has to compile Eigen the same way.
 target_compile_definitions(sigmar_core PUBLIC _USE_MATH_DEFINES EIGEN_DONT_PARALLELIZE)
 target_link_libraries(sigmar_core PUBLIC Eigen3::Eigen OpenMP::OpenMP_CXX)
+
+# The AI is a player like any other: it uses the simulation, but the simulation
+# doesn't know it. That way it can also run in a client of its own later.
+add_library(sigmar_ai STATIC src/simple_ai.cpp)
+target_link_libraries(sigmar_ai PUBLIC sigmar_core)
 
 # What the game and the map editor share: the simulation plus SDL for display and input.
 add_library(sigmar_common INTERFACE)
@@ -61,7 +65,7 @@ endif()
 # SubSystem=Windows setting; the code allocates its own debug console via
 # AllocConsole(). The keyword has no effect on non-Windows platforms.
 add_executable(game WIN32 server.cpp)
-target_link_libraries(game PRIVATE sigmar_common)
+target_link_libraries(game PRIVATE sigmar_common sigmar_ai)
 
 add_executable(map_editor WIN32 map_editor.cpp)
 target_link_libraries(map_editor PRIVATE sigmar_common)

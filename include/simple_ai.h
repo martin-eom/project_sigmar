@@ -34,16 +34,11 @@ public:
 	std::vector<std::vector<OrderPtr>> orderList;
 	std::vector<Unit*> targets;
 
+	// the player has to have their units already
 	SimpleAI(Player* player, Model* model, EventManager* em) : Listener(em) {
 		this->player = player;
 		this->model = model;
-	}
-	
-	void InitTargets() {
-		// needs to be called after units have been assigned to player
-		for(auto unit : player->units) {
-			targets.push_back(NULL);
-		}
+		targets.resize(player->units.size(), NULL);
 	}
 
 	void GiveOrders();
@@ -65,5 +60,8 @@ private:
 	}
 };
 
+// Creates an AI for each player that the settings give to one. Call it after the army lists are loaded.
+// The caller owns the AIs and has to delete them before the model.
+std::vector<SimpleAI*> CreateSimpleAIs(Model* model);
 
 #endif

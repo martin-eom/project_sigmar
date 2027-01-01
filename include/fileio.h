@@ -4,7 +4,6 @@
 #include <map.h>
 #include <model.h>
 #include <information.h>
-#include <simple_ai.h>
 #include <rng.h>
 
 #include <json.hpp>

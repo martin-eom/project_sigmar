@@ -1,6 +1,5 @@
 #include <model.h>
 #include <order_rules.h>
-#include <simple_ai.h>
 
 void Model::init() {
 	LoadSoldierTypes("config/templates/classes.json");
@@ -76,19 +75,11 @@ void Model::init() {
 
 	player1 = new Player(true, settings.player1_type);
 	players.push_back(player1);
-	if(player1->type == PLAYER_SIMPLEAI) {
-		CreateSimpleAI(player1);
-		std::cout << "Player1 is controlled by a SimpleAI.\n";
-	}
 	//model->player1 = player1;
 	player1->model = this;
 	currentPlayer = player1;
 	player2 = new Player(false, settings.player2_type);
 	players.push_back(player2);
-	if(player2->type == PLAYER_SIMPLEAI) {
-		CreateSimpleAI(player2);
-		std::cout << "Player2 is controlled by a SimpleAI.\n";
-	}
 	//model->player2 = player2;
 	player2->model = this;
 
@@ -396,18 +387,11 @@ void Model::TickResponse() {
 	}
 }
 
-void Model::CreateSimpleAI(Player* player) {
-	simpleAIs.push_back(new SimpleAI(player, this, this->em));
-}
-
 Model::~Model() {
 	// Projectiles are owned by model. ProjectileAnimations
 	// are owned (and freed) by ~View.
 	for(auto projectile : projectiles) delete projectile;
 	projectiles.clear();
-
-	for(auto ai : simpleAIs) delete ai;
-	simpleAIs.clear();
 
 	for(auto player : players) delete player;
 	players.clear();

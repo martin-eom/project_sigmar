@@ -371,9 +371,6 @@ void Model::LoadArmyLists(std::string filename) {
 	std::sort(units.begin(), units.end(), UnitSorter());
 	std::reverse(units.begin(), units.end());
 	std::ranges::shuffle(soldiers, RNG::get());
-	for(auto ai : simpleAIs) {
-		ai->InitTargets();
-	}
 }
 
 void Model::LoadDamageInfo() {

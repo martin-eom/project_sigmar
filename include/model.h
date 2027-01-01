@@ -37,8 +37,6 @@ enum MODEL_STATES {
 	MODEL_GAME_OVER
 };
 
-class SimpleAI;
-
 class Model : public Listener{
 	public:
 		std::map<std::string, SoldierInformation> SoldierTypes;
@@ -89,14 +87,11 @@ class Model : public Listener{
 		//double time_indiv_pathing = 0;
 		//bool displayedTime = false;
 
-		std::vector<SimpleAI*> simpleAIs;
-
 		void LoadSoldierTypes(std::string filename);
 		void LoadUnitTypes(std::string filename);
 		void LoadArmyLists(std::string filename);
 		void LoadDamageInfo();
 		void LoadSettings(std::string filename);
-		void CreateSimpleAI(Player* player);
 		void init();
 
 		void GameStateCheck();
