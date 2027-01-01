@@ -3,7 +3,6 @@
 
 #include <map.h>
 #include <model.h>
-#include <view.h>
 #include <information.h>
 #include <simple_ai.h>
 #include <rng.h>

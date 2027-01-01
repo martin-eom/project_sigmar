@@ -2,7 +2,6 @@
 #define PATHFINDING
 
 #include <map.h>
-#include <model.h>
 #include <Eigen/Dense>
 
 
@@ -13,14 +12,18 @@ enum TILEWALKER_DIRECTION {
 	TW_TALL_DOWN
 };
 
+// Half the width that has to be free along a path between w1 and w2. The routes saved by the
+// map editor and the path checks in the game both rely on it, so they have to agree.
+double PathHalfWidth(Circle* w1, Circle* w2) {
+	return std::min(w1->rad, w2->rad) * 0.8;
+}
+
 class TileWalker {
 public:
 	Rrectangle rec;
 	grid_container* grid;
-	gridpiece* start = NULL;
 	gridpiece* end = NULL;
 	gridpiece* current = NULL;
-	std::vector<gridpiece*> walkedTiles;
 	Straight line1;
 	Straight line2;
 	int direction;
@@ -32,7 +35,6 @@ public:
 	int end_path;
 	int end_ind;
 	int cnt = 0;
-	bool _dontShow;
 
 	gridpiece* Next();
 	bool End();
@@ -44,15 +46,12 @@ public:
 	void SetEndPoint();
 
 	TileWalker() {}
-	TileWalker(Circle* w1, Circle* w2, Map* map, bool dontShow = true) {
-		_dontShow = dontShow;
+	TileWalker(Circle* w1, Circle* w2, Map* map) {
 		CreateRectangle(w1, w2);
 		grid = map->grids.back();
 		SetLines();
 		SetStartPoint();
 		SetEndPoint();
-		if(!_dontShow)
-			std::cout << "end_path: " << end_path << ", end_ind: " << end_ind << ", nrows: " << grid->nrows << ", ncols: " << grid->ncols << " " << rec.corners.at(1).x() << "\n";
 	}
 
 };
@@ -81,7 +80,7 @@ void TileWalker::CreateRectangle(Circle* w1, Circle* w2) {
 			c2 = w1;
 		}
 		Eigen::Vector2d diff = c2->pos - c1->pos;
-		double hw = std::min(c1->rad, c2->rad) * 0.8;
+		double hw = PathHalfWidth(c1, c2);
 		double hl = diff.norm() / 2;
 		double cos = diff.coeff(0) / diff.norm();
 		double sin = diff.coeff(1) / diff.norm();
@@ -214,17 +213,12 @@ void TileWalker::SetStartPoint() {
 	}
 	//std::cout << "final start row: " << start_row << "\n";
 	current = grid->grid.at(start_row).at(start_col);
-	start = grid->grid.at(start_row).at(start_col);
 	current_ind = lower_bound;
 	start_path = path;
 }
 
 gridpiece* TileWalker::Next() {
 	//std::cout << "direction: " << direction << ", step: " << cnt << ", lbound: " << lower_bound << ", ubound:" << upper_bound << ", ind: " << current_ind << ", path: " << path << "\n";
-	if(!_dontShow) {
-		walkedTiles.push_back(current);
-		std::cout << direction << " " << path << " " << current_ind << " " << end_path << " " << end_ind << "\n";
-	}
 	//std::cout << "if nothing disrupts the previous message we are stuck!\n";
 	if(current_ind == end_ind && path == end_path) {
 		current = NULL;
@@ -306,94 +300,60 @@ gridpiece* TileWalker::Next() {
 	return current;
 }
 
+// Whether a map object blocks the path that rec covers. Waypoints and borders never do.
+bool BlocksPath(MapObject* obj, Rrectangle* rec, bool hightSensitive) {
+	if(hightSensitive && !obj->high) return false;
+	switch(obj->type) {
+	case MAP_CIRCLE:
+		return CircleRectangleCollision(dynamic_cast<Circle*>(obj), rec);
+	case MAP_RECTANGLE:
+	case MAP_TRIANGLE:
+		return PolygonPolygonCollision(dynamic_cast<Ppolygon*>(obj), rec);
+	}
+	return false;
+}
+
 // Checks every map object instead of walking the tile grids. Slower than FreePath, but also
 // works in the map editor, where the grids don't exist (only Model::init creates them).
-bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false, bool dontShow = true, Model* model = NULL) {
+bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false) {
 	Eigen::Vector2d p1 = w1->pos;
 	Eigen::Vector2d p2 = w2->pos;
 	Point u(p1);
 	Point v(p2);
-	bool collision = false;
 	Eigen::Vector2d diff = p2 - p1;
-	double hw = std::min(w1->rad, w2->rad) * 0.8;
+	double hw = PathHalfWidth(w1, w2);
 	double hl = diff.norm() / 2;
 	double cos = diff.coeff(0) / diff.norm();
 	double sin = diff.coeff(1) / diff.norm();
 	Eigen::Matrix2d rot; rot << cos, -sin, sin, cos;
 	Rrectangle rec = Rrectangle(hw, hl, p1 + 0.5*diff, rot);
 	for(auto obj : map->mapObjects) {
-		if(!hightSensitive || obj->high) {
-			switch(obj->type) {
-			case MAP_CIRCLE:
-				if(CircleRectangleCollision(dynamic_cast<Circle*>(obj), &rec)) collision = true;
-				break;
-			case MAP_RECTANGLE:
-			case MAP_TRIANGLE:
-				if(PolygonPolygonCollision(dynamic_cast<Ppolygon*>(obj), &rec)) collision = true;
-				break;
-			}
-		}
-		if(collision) break;
+		if(BlocksPath(obj, &rec, hightSensitive)) return false;
 	}
-	return !collision;
+	return true;
 }
 
-bool FreePath(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false, bool dontShow = true, Model* model = NULL) {
-	bool collision = false;
+bool FreePath(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false) {
 	//std::cout << "Initializing tilewalker with positions " << w1->pos << " " << w2->pos << "\n";
-	TileWalker walker = TileWalker(w1, w2, map, dontShow);
+	TileWalker walker = TileWalker(w1, w2, map);
 	//std::cout << "walker initialized!\n";
 	std::vector<int> checkedObjects;
 	gridpiece* tile = walker.current;
 	//std::cout << "Entering loop...\n";
-	if(model) {
-		for(auto obj: map->mapObjects) {
-			std::cout << obj->ID << " ";
-		}
-		std::cout << "\n";
-	}
 	while(tile != NULL) {
 		//std::cout << "isolating crash...\n";
-		if(model) {
-			model->displayWalker = walker.walkedTiles;
-			model->walkerStart = walker.start;
-			model->walkerEnd = walker.end;
-			model->walkerRec = walker.rec;
-			model->hasWalker = true;
-		}
 		for(auto obj: tile->mapObjects) {
 			if(!(obj->type == MAP_WAYPOINT) && std::find(checkedObjects.begin(), checkedObjects.end(), obj->ID) == checkedObjects.end()) {
-				if(model)
-					std::cout << "I swear we're checking some objects!\n";
-				if(!hightSensitive || obj->high) {
-					switch(obj->type) {
-					case MAP_CIRCLE:
-						if(model)
-							std::cout << "It's a circle!\n";
-						if(CircleRectangleCollision(dynamic_cast<Circle*>(obj), &walker.rec)) collision = true;
-						break;
-					case MAP_RECTANGLE:
-					case MAP_TRIANGLE:
-						if(model)
-							std::cout << "It's a polygon!\n";
-						//std::cout << "You can see this is a rectangle, right?\n";
-						if(PolygonPolygonCollision(dynamic_cast<Ppolygon*>(obj), &walker.rec)) collision = true;
-						break;
-					}
-				}
-				if(model)
-					std::cout << "It did " << collision << " collide at tile " << walker.current->nrow << " " << walker.current->ncol << "!\n";
-				if(collision) break;
+				if(BlocksPath(obj, &walker.rec, hightSensitive)) return false;
 				checkedObjects.push_back(obj->ID);
 			}
 		}
-		if(collision) break;
 		//std::cout << "We all know...\n";
 		tile = walker.Next();
 		//std::cout << "...wherer the problem lies.\n";
 	}
 	//std::cout << "Finished loop!\n";
-	return !collision;
+	return true;
 }
 
 gridpiece* NextTile(gridpiece* tile, gridpiece* start, gridpiece* end) {
@@ -451,7 +411,7 @@ std::vector<Eigen::Vector2d> findExplicitPath(int start, int end, Map* map) {
 	return positions;
 }
 
-std::vector<Eigen::Vector2d> findPath(Circle* w1, Circle* w2, Map* map, Model* model = NULL) {
+std::vector<Eigen::Vector2d> findPath(Circle* w1, Circle* w2, Map* map) {
 	//auto startTime = std::chrono::system_clock::now();
 	//auto endTime = std::chrono::system_clock::now();
 	// finding waypoints with line of sight to start and goal

@@ -7,6 +7,7 @@
 #include <shapes.h>
 #include <view.h>
 #include <input.h>
+#include <fileio.h>
 #include <simple_ai.h>
 #include <logger.h>
 
