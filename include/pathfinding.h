@@ -12,6 +12,12 @@ enum TILEWALKER_DIRECTION {
 	TW_TALL_DOWN
 };
 
+// Half the width that has to be free along a path between w1 and w2. The routes saved by the
+// map editor and the path checks in the game both rely on it, so they have to agree.
+double PathHalfWidth(Circle* w1, Circle* w2) {
+	return std::min(w1->rad, w2->rad) * 0.8;
+}
+
 class TileWalker {
 public:
 	Rrectangle rec;
@@ -74,7 +80,7 @@ void TileWalker::CreateRectangle(Circle* w1, Circle* w2) {
 			c2 = w1;
 		}
 		Eigen::Vector2d diff = c2->pos - c1->pos;
-		double hw = std::min(c1->rad, c2->rad) * 0.8;
+		double hw = PathHalfWidth(c1, c2);
 		double hl = diff.norm() / 2;
 		double cos = diff.coeff(0) / diff.norm();
 		double sin = diff.coeff(1) / diff.norm();
@@ -315,7 +321,7 @@ bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive 
 	Point u(p1);
 	Point v(p2);
 	Eigen::Vector2d diff = p2 - p1;
-	double hw = std::min(w1->rad, w2->rad) * 0.8;
+	double hw = PathHalfWidth(w1, w2);
 	double hl = diff.norm() / 2;
 	double cos = diff.coeff(0) / diff.norm();
 	double sin = diff.coeff(1) / diff.norm();
