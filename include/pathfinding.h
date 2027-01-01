@@ -294,6 +294,19 @@ gridpiece* TileWalker::Next() {
 	return current;
 }
 
+// Whether a map object blocks the path that rec covers. Waypoints and borders never do.
+bool BlocksPath(MapObject* obj, Rrectangle* rec, bool hightSensitive) {
+	if(hightSensitive && !obj->high) return false;
+	switch(obj->type) {
+	case MAP_CIRCLE:
+		return CircleRectangleCollision(dynamic_cast<Circle*>(obj), rec);
+	case MAP_RECTANGLE:
+	case MAP_TRIANGLE:
+		return PolygonPolygonCollision(dynamic_cast<Ppolygon*>(obj), rec);
+	}
+	return false;
+}
+
 // Checks every map object instead of walking the tile grids. Slower than FreePath, but also
 // works in the map editor, where the grids don't exist (only Model::init creates them).
 bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false) {
@@ -301,7 +314,6 @@ bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive 
 	Eigen::Vector2d p2 = w2->pos;
 	Point u(p1);
 	Point v(p2);
-	bool collision = false;
 	Eigen::Vector2d diff = p2 - p1;
 	double hw = std::min(w1->rad, w2->rad) * 0.8;
 	double hl = diff.norm() / 2;
@@ -310,24 +322,12 @@ bool FreePathWithoutGrids(Circle* w1, Circle* w2, Map* map, bool hightSensitive 
 	Eigen::Matrix2d rot; rot << cos, -sin, sin, cos;
 	Rrectangle rec = Rrectangle(hw, hl, p1 + 0.5*diff, rot);
 	for(auto obj : map->mapObjects) {
-		if(!hightSensitive || obj->high) {
-			switch(obj->type) {
-			case MAP_CIRCLE:
-				if(CircleRectangleCollision(dynamic_cast<Circle*>(obj), &rec)) collision = true;
-				break;
-			case MAP_RECTANGLE:
-			case MAP_TRIANGLE:
-				if(PolygonPolygonCollision(dynamic_cast<Ppolygon*>(obj), &rec)) collision = true;
-				break;
-			}
-		}
-		if(collision) break;
+		if(BlocksPath(obj, &rec, hightSensitive)) return false;
 	}
-	return !collision;
+	return true;
 }
 
 bool FreePath(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false) {
-	bool collision = false;
 	//std::cout << "Initializing tilewalker with positions " << w1->pos << " " << w2->pos << "\n";
 	TileWalker walker = TileWalker(w1, w2, map);
 	//std::cout << "walker initialized!\n";
@@ -338,29 +338,16 @@ bool FreePath(Circle* w1, Circle* w2, Map* map, bool hightSensitive = false) {
 		//std::cout << "isolating crash...\n";
 		for(auto obj: tile->mapObjects) {
 			if(!(obj->type == MAP_WAYPOINT) && std::find(checkedObjects.begin(), checkedObjects.end(), obj->ID) == checkedObjects.end()) {
-				if(!hightSensitive || obj->high) {
-					switch(obj->type) {
-					case MAP_CIRCLE:
-						if(CircleRectangleCollision(dynamic_cast<Circle*>(obj), &walker.rec)) collision = true;
-						break;
-					case MAP_RECTANGLE:
-					case MAP_TRIANGLE:
-						//std::cout << "You can see this is a rectangle, right?\n";
-						if(PolygonPolygonCollision(dynamic_cast<Ppolygon*>(obj), &walker.rec)) collision = true;
-						break;
-					}
-				}
-				if(collision) break;
+				if(BlocksPath(obj, &walker.rec, hightSensitive)) return false;
 				checkedObjects.push_back(obj->ID);
 			}
 		}
-		if(collision) break;
 		//std::cout << "We all know...\n";
 		tile = walker.Next();
 		//std::cout << "...wherer the problem lies.\n";
 	}
 	//std::cout << "Finished loop!\n";
-	return !collision;
+	return true;
 }
 
 gridpiece* NextTile(gridpiece* tile, gridpiece* start, gridpiece* end) {
