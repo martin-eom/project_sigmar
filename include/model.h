@@ -111,6 +111,7 @@ class Model : public Listener{
 		void RemoveDeadProjectiles();
 		void AdvanceProjectiles();
 	
+		void GiveOrders(Unit* unit, const std::vector<OrderPtr>& newOrders);
 		void GiveOrdersResponse(Event* ev);
 		void GiveAllOrdersResponse(Event* ev);
 		void AppendOrdersResponse(Event* ev);
@@ -245,14 +246,6 @@ void Model::Notify(Event* ev) {
 	else if(ev->type == APPEND_ORDERS_REQUEST) {
 		AppendOrdersResponse(ev);
 	}
-	else if(ev->type == UNIT_PLACE_REQUEST) {
-		UnitPlaceRequest* pev = dynamic_cast<UnitPlaceRequest*>(ev);
-		if(pev->unit) {
-			if(!(pev->unit->placed)) {
-				pev->unit->Place(pev->pos, pev->rot);
-			}
-		}
-	}
 	else if (ev->type == REFORM_EVENT) {
 		ReformResponse(ev);
 	}
@@ -303,77 +296,66 @@ void Model::Notify(Event* ev) {
 }
 
 void Model::GiveOrdersResponse(Event* ev) {
-	switch(state) {
-	case MODEL_GAME_RUNNING: {
-		GiveOrdersRequest* gor = dynamic_cast<GiveOrdersRequest*>(ev);
-		if(!gor->_auto)
-			break;
+	GiveOrdersRequest* gor = dynamic_cast<GiveOrdersRequest*>(ev);
+	// in a game, players have to use GiveAllOrdersRequest, because only there the rules are checked
+	if(gor->unit && (state == MODEL_SIMULATION || (state == MODEL_GAME_RUNNING && gor->_auto)))
+		GiveOrders(gor->unit, gor->orders);
+}
+
+void Model::GiveOrders(Unit* unit, const std::vector<OrderPtr>& newOrders) {
+	if(unit->placed) {
+		// special case for units on combat order
+		if(unit->orders.at(unit->currentOrder)->type == ORDER_ATTACK) {
+			unit->ResetCharging();
+		}
+		// deleting all future orders as well as the current one
+		while(unit->orders.size() > unit->currentOrder) unit->orders.pop_back();
+		// setting a new current order to the current unit position as starting point for the pathfinding calculation
+		Eigen::Matrix2d transitionRot = unit->rot;
+		if(!newOrders.empty()) {
+			Eigen::Vector2d dir = newOrders.at(0)->pos - unit->pos;
+			if(dir.norm() > 1e-6)
+				transitionRot = Rotation(Angle(dir.y() / dir.norm(), dir.x() / dir.norm()));
+		}
+		if(!newOrders.empty() && newOrders.at(0)->type == ORDER_ATTACK)
+			unit->orders.push_back(std::make_shared<MoveOrder>(unit->pos, transitionRot, MOVE_PASSINGTHROUGH, true, false, newOrders.at(0)->target));
+		else
+			unit->orders.push_back(std::make_shared<MoveOrder>(unit->pos, transitionRot, MOVE_PASSINGTHROUGH, true, false));
 	}
-	case MODEL_SIMULATION:
-	case MODEL_GAME_READY_TO_START:
-	case MODEL_GAME_PAUSED: {
-		GiveOrdersRequest* oev = dynamic_cast<GiveOrdersRequest*>(ev);
-		Unit* unit = oev->unit;
-		if(unit) {
+	// appending the new orders
+	for(const auto& order : newOrders) {
+		if(order->type == ORDER_ATTACK) {
+			order->setCombat();
+			Unit* target = dynamic_cast<AttackOrder*>(order.get())->target;
+			order->pos = target->pos;
+		}
+		unit->orders.push_back(order);
+	}
 
-			if(unit->placed) {
-				// special case for units on combat order
-				if(unit->orders.at(unit->currentOrder)->type == ORDER_ATTACK) {
-					unit->ResetCharging();
+	// preparing unplaced units
+	if(!unit->placed) unit->currentOrder = 0;
+	Order* o = unit->orders.at(unit->currentOrder).get();
+	for(auto row : unit->soldiers) {
+		for(auto soldier : row) {
+			if(soldier->placed && soldier->alive) {
+				if(soldier->currentOrder == unit->currentOrder) {
+					soldier->arrived = false;
 				}
-				// deleting all future orders as well as the current one
-				while(unit->orders.size() > unit->currentOrder) unit->orders.pop_back();
-				// setting a new current order to the current unit position as starting point for the pathfinding calculation
-				Eigen::Matrix2d transitionRot = unit->rot;
-				if(!oev->orders.empty()) {
-					Eigen::Vector2d dir = oev->orders.at(0)->pos - unit->pos;
-					if(dir.norm() > 1e-6)
-						transitionRot = Rotation(Angle(dir.y() / dir.norm(), dir.x() / dir.norm()));
-				}
-				if(!oev->orders.empty() && oev->orders.at(0)->type == ORDER_ATTACK)
-					unit->orders.push_back(std::make_shared<MoveOrder>(unit->pos, transitionRot, MOVE_PASSINGTHROUGH, true, false, oev->orders.at(0)->target));
-				else
-					unit->orders.push_back(std::make_shared<MoveOrder>(unit->pos, transitionRot, MOVE_PASSINGTHROUGH, true, false));
-			}
-			// appending the new orders
-			for(const auto& order : oev->orders) {
-				if(order->type == ORDER_ATTACK) {
-					order->setCombat();
-					Unit* target = dynamic_cast<AttackOrder*>(order.get())->target;
-					order->pos = target->pos;
-				}
-				unit->orders.push_back(order);
-			}
-
-			// preparing unplaced units
-			if(!unit->placed) unit->currentOrder = 0;
-			Order* o = unit->orders.at(unit->currentOrder).get();
-			for(auto row : unit->soldiers) {
-				for(auto soldier : row) {
-					if(soldier->placed && soldier->alive) {
-						if(soldier->currentOrder == unit->currentOrder) {
-							soldier->arrived = false;
-						}
-					}
-				}
-			}
-
-			unit->nSoldiersArrived = 0;
-			// reforming so that the new position targets are set
-			if(unit->placed) {
-				unit->Reform();
-				unit->MoveTarget();
 			}
 		}
-		break;}
+	}
+
+	unit->nSoldiersArrived = 0;
+	// reforming so that the new position targets are set
+	if(unit->placed) {
+		unit->Reform();
+		unit->MoveTarget();
 	}
 }
 
 void Model::AppendOrdersResponse(Event* ev) {
 	switch(state) {
-	case MODEL_SIMULATION:
-	case MODEL_GAME_READY_TO_START:
-	case MODEL_GAME_PAUSED: {
+	case MODEL_SIMULATION: {
 		AppendOrdersRequest* oev = dynamic_cast<AppendOrdersRequest*>(ev);
 		Unit* unit = oev->unit;
 		if(unit) {

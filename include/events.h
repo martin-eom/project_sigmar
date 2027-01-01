@@ -20,7 +20,6 @@ enum EVENT_IDS {
 	REMEMBER_ORDERS,
 	APPEND_ORDERS_REQUEST,
 	UNIT_MOVE_REQUEST,
-	UNIT_PLACE_REQUEST,
 	KILL_EVENT,
 	UNIT_SELECT_EVENT,
 	UNIT_ADD_EVENT,
@@ -157,21 +156,6 @@ class UnitMoveRequest : public Event {
 		UnitMoveRequest(Unit* unit, Eigen::Vector2d pos, Eigen::Matrix2d rot) : Event() {
 			name = "UnitMoveRequest";
 			type = UNIT_MOVE_REQUEST;
-			this->unit = unit;
-			this->pos = pos;
-			this->rot = rot;
-		}
-};
-
-class UnitPlaceRequest : public Event {
-	public:
-		Unit* unit;
-		Eigen::Vector2d pos;
-		Eigen::Matrix2d rot;
-		
-		UnitPlaceRequest(Unit* unit, Eigen::Vector2d pos, Eigen::Matrix2d rot) : Event() {
-			name = "UnitPlaceRequest";
-			type = UNIT_PLACE_REQUEST;
 			this->unit = unit;
 			this->pos = pos;
 			this->rot = rot;

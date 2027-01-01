@@ -89,11 +89,9 @@ void Model::GiveAllOrdersResponse(Event* ev) {
 		return;
 	}
 	for(int n_unit = 0; n_unit < gaor->orderList.size(); n_unit++) {
-		std::vector<OrderPtr> orders = gaor->orderList.at(n_unit);
-		if(orders.size() > 0) {
-			GiveOrdersRequest gor = GiveOrdersRequest(gaor->player->units.at(n_unit), orders);
-			em->Post(&gor);
-		}
+		const std::vector<OrderPtr>& orders = gaor->orderList.at(n_unit);
+		if(orders.size() > 0)
+			GiveOrders(gaor->player->units.at(n_unit), orders);
 	}
 	state = MODEL_GAME_RUNNING;
 	toNextState.reset();
@@ -106,8 +104,7 @@ void Model::PlaceUnits() {
 				if(!unit->orders.empty()) {
 					Order* o = unit->orders.at(0).get();
 					if(o->type == ORDER_MOVE) {	// this is only triggered in simulation mode, if you try to place a unit with an attack order
-						UnitPlaceRequest pev(unit, o->pos, o->rot);
-						em->Post(&pev);
+						unit->Place(o->pos, o->rot);
 					}
 				}
 			}
