@@ -95,8 +95,6 @@ void SimpleAI::GiveOrders() {
 	gameStarted = true;
 	GiveAllOrdersRequest gaor = GiveAllOrdersRequest(player, orderList);
 	em->Post(&gaor);
-	ContinueGameEvent cge;
-	em->Post(&cge);
 }
 
 void SimpleAI::GivePlaceOrder(Unit* unit, std::vector<OrderPtr>* orders) {

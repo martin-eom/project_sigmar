@@ -262,12 +262,6 @@ void Model::Notify(Event* ev) {
 	else if (ev->type == PROJECTILE_SPAWN_EVENT) {
 		projectiles.push_back(dynamic_cast<ProjectileSpawnEvent*>(ev)->p);
 	}
-	else if(ev->type == CONTINUE_GAME_EVENT) {
-		if(state == MODEL_GAME_PAUSED || state == MODEL_GAME_READY_TO_START) {
-			state = MODEL_GAME_RUNNING;
-			toNextState.reset();
-		}
-	}
 	else if (ev->type == TICK_EVENT) {
 		//auto global_start = std::chrono::system_clock::now();
 		TickResponse();
@@ -372,17 +366,6 @@ void Model::GiveOrdersResponse(Event* ev) {
 			}
 		}
 		break;}
-	}
-}
-
-void Model::GiveAllOrdersResponse(Event* ev) {
-	GiveAllOrdersRequest* gaor = dynamic_cast<GiveAllOrdersRequest*>(ev);
-	for(int n_unit = 0; n_unit < gaor->orderList.size(); n_unit++) {
-		std::vector<OrderPtr> orders = gaor->orderList.at(n_unit);
-		if(orders.size() > 0) {
-			GiveOrdersRequest gor = GiveOrdersRequest(gaor->player->units.at(n_unit), orders);
-			em->Post(&gor);
-		}
 	}
 }
 

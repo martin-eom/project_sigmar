@@ -3,7 +3,9 @@
 
 #include <model.h>
 #include <simple_ai.h>
+#include <order_rules.h>
 #include <rng.h>
+#include <logger.h>
 
 void Model::CreateSimpleAI(Player* player) {
 	simpleAIs.push_back(new SimpleAI(player, this, this->em));
@@ -78,6 +80,23 @@ void Model::GameStateCheck() {
 		}
 		break;
 	}
+}
+
+void Model::GiveAllOrdersResponse(Event* ev) {
+	GiveAllOrdersRequest* gaor = dynamic_cast<GiveAllOrdersRequest*>(ev);
+	if(!ordersAllowed(this, gaor->player, gaor->orderList)) {
+		Log::Write(std::string("Rejected the orders of player ") + (gaor->player == player1 ? "1" : "2") + ".");
+		return;
+	}
+	for(int n_unit = 0; n_unit < gaor->orderList.size(); n_unit++) {
+		std::vector<OrderPtr> orders = gaor->orderList.at(n_unit);
+		if(orders.size() > 0) {
+			GiveOrdersRequest gor = GiveOrdersRequest(gaor->player->units.at(n_unit), orders);
+			em->Post(&gor);
+		}
+	}
+	state = MODEL_GAME_RUNNING;
+	toNextState.reset();
 }
 
 void Model::PlaceUnits() {

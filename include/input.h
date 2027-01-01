@@ -586,8 +586,6 @@ void KeyboardAndMouseController::handleKeyUpEvent(SDL_Event e, GameEventManager*
 					if(allowedDeployment) {
 						GiveAllOrdersRequest gaor = GiveAllOrdersRequest(selectedPlayer, orderList);
 						em->Post(&gaor);
-						ContinueGameEvent cge;
-						em->Post(&cge);
 					}
 				}
 				break;}

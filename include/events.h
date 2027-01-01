@@ -34,7 +34,6 @@ enum EVENT_IDS {
 	CHANGE_TEXTBOX_EVENT,
 	//GAME_START_EVENT,
 	GAME_PAUSED_EVENT,
-	CONTINUE_GAME_EVENT,
 	PROJECTILE_SPAWN_EVENT
 };
 
@@ -302,14 +301,6 @@ public:
 	GamePausedEvent() : Event() {
 		name = "GamePausedEvent";
 		type = GAME_PAUSED_EVENT;
-	}
-};
-
-class ContinueGameEvent : public Event {
-public:
-	ContinueGameEvent() : Event() {
-		name = "ContinueGameEvent";
-		type = CONTINUE_GAME_EVENT;
 	}
 };
 
